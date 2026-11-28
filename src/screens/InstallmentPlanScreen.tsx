@@ -21,6 +21,7 @@ type Props = {
   onBack: () => void;
   onOpen: (debt: Debt) => void;
   onTogglePaid: (debt: Debt) => void;
+  onRegisterPayment: (debt: Debt) => void;
   onCancel: (debt: Debt) => void;
   onEditPlan: () => void;
 };
@@ -30,6 +31,7 @@ export function InstallmentPlanScreen({
   onBack,
   onOpen,
   onTogglePaid,
+  onRegisterPayment,
   onCancel,
   onEditPlan,
 }: Props) {
@@ -37,7 +39,10 @@ export function InstallmentPlanScreen({
     (first, second) => first.installmentNumber - second.installmentNumber,
   );
   const firstInstallment =
-    sortedInstallments.find((installment) => installment.status === 'open') ??
+    sortedInstallments.find(
+      (installment) =>
+        installment.status === 'open' || installment.status === 'partial',
+    ) ??
     sortedInstallments[0];
   const totalCount = Math.max(
     sortedInstallments.length,
@@ -47,7 +52,8 @@ export function InstallmentPlanScreen({
     (installment) => installment.status === 'paid',
   ).length;
   const openCount = sortedInstallments.filter(
-    (installment) => installment.status === 'open',
+    (installment) =>
+      installment.status === 'open' || installment.status === 'partial',
   ).length;
   const cancelledCount = sortedInstallments.filter(
     (installment) => installment.status === 'cancelled',
@@ -61,13 +67,15 @@ export function InstallmentPlanScreen({
     0,
   );
   const paidAmount = sortedInstallments.reduce(
-    (sum, installment) =>
-      sum + (installment.status === 'paid' ? installment.amountCents : 0),
+    (sum, installment) => sum + installment.paidCents,
     0,
   );
   const openAmount = sortedInstallments.reduce(
     (sum, installment) =>
-      sum + (installment.status === 'open' ? installment.amountCents : 0),
+      sum +
+      (installment.status === 'open' || installment.status === 'partial'
+        ? installment.remainingCents
+        : 0),
     0,
   );
 
@@ -181,6 +189,7 @@ export function InstallmentPlanScreen({
               installment={installment}
               onOpen={() => onOpen(installment)}
               onTogglePaid={() => onTogglePaid(installment)}
+              onRegisterPayment={() => onRegisterPayment(installment)}
               onCancel={() => onCancel(installment)}
             />
           ))}
@@ -222,15 +231,19 @@ function InstallmentRow({
   installment,
   onOpen,
   onTogglePaid,
+  onRegisterPayment,
   onCancel,
 }: {
   installment: Debt;
   onOpen: () => void;
   onTogglePaid: () => void;
+  onRegisterPayment: () => void;
   onCancel: () => void;
 }) {
   const timing = getDebtTiming(installment);
   const isPaid = installment.status === 'paid';
+  const isPartial = installment.status === 'partial';
+  const isOpen = installment.status === 'open' || isPartial;
   const isCancelled = installment.status === 'cancelled';
 
   return (
@@ -272,7 +285,9 @@ function InstallmentRow({
           ) : null}
         </View>
         <Text style={[styles.amount, isPaid && styles.amountPaid]}>
-          {formatCurrency(installment.amountCents)}
+          {formatCurrency(
+            isPaid ? installment.amountCents : installment.remainingCents,
+          )}
         </Text>
       </Pressable>
 
@@ -285,23 +300,27 @@ function InstallmentRow({
             !isPaid && !isCancelled && timing.tone === 'late' && styles.statusLate,
           ]}
         >
-          {isPaid ? 'QUITADA' : timing.label}
+          {isPaid
+            ? 'QUITADA'
+            : isPartial
+              ? `PARCIAL · ${timing.label}`
+              : timing.label}
         </Text>
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            onPress={onTogglePaid}
+            onPress={isOpen ? onRegisterPayment : onTogglePaid}
             style={styles.actionButton}
           >
             <Text style={styles.actionText}>
               {isCancelled
                 ? 'REATIVAR'
                 : isPaid
-                  ? 'REABRIR'
-                  : 'MARCAR COMO PAGA'}
+                  ? 'DESFAZER'
+                  : 'PAGAMENTO'}
             </Text>
           </Pressable>
-          {installment.status === 'open' ? (
+          {isOpen ? (
             <Pressable
               accessibilityRole="button"
               onPress={onCancel}

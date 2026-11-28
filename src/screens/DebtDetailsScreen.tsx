@@ -21,6 +21,9 @@ type Props = {
   onBack: () => void;
   onEdit: () => void;
   onTogglePaid: () => void;
+  onRegisterPayment: () => void;
+  onUndoPayment: (paymentId: string) => void;
+  onStopRecurrence: () => void;
   onDelete: () => void;
   onShowInstallments: () => void;
 };
@@ -30,6 +33,9 @@ export function DebtDetailsScreen({
   onBack,
   onEdit,
   onTogglePaid,
+  onRegisterPayment,
+  onUndoPayment,
+  onStopRecurrence,
   onDelete,
   onShowInstallments,
 }: Props) {
@@ -63,10 +69,16 @@ export function DebtDetailsScreen({
                 ? 'VALOR CANCELADO'
                 : isPaid
                   ? 'VALOR QUITADO'
-                  : 'VALOR EM ABERTO'}
+                  : debt.status === 'partial'
+                    ? 'SALDO RESTANTE'
+                    : 'VALOR EM ABERTO'}
             </Text>
             <Text adjustsFontSizeToFit numberOfLines={1} style={styles.amount}>
-              {formatCurrency(debt.amountCents)}
+              {formatCurrency(
+                debt.status === 'partial'
+                  ? debt.remainingCents
+                  : debt.amountCents,
+              )}
             </Text>
             <View style={styles.statusPill}>
               <View style={[styles.statusDot, styles[`dot_${timing.tone}`]]} />
@@ -83,6 +95,22 @@ export function DebtDetailsScreen({
 
           <View style={styles.infoCard}>
             <InfoRow label="Vencimento" value={formatDate(debt.dueDate)} />
+            <InfoRow
+              label="Valor original"
+              value={formatCurrency(debt.amountCents)}
+            />
+            {debt.paidCents > 0 ? (
+              <InfoRow
+                label="Já pago"
+                value={formatCurrency(debt.paidCents)}
+              />
+            ) : null}
+            {!isPaid && debt.paidCents > 0 ? (
+              <InfoRow
+                label="Saldo restante"
+                value={formatCurrency(debt.remainingCents)}
+              />
+            ) : null}
             {debt.installmentCount > 1 && debt.installmentGroupId ? (
               <InfoRow
                 label="Parcela"
@@ -101,12 +129,54 @@ export function DebtDetailsScreen({
                 value={formatDate(debt.cancelledAt.slice(0, 10))}
               />
             ) : null}
+            {debt.recurrenceId ? (
+              <InfoRow
+                label="Recorrência"
+                value={debt.recurrenceActive ? 'Mensal ativa' : 'Encerrada'}
+              />
+            ) : null}
             <View style={styles.infoDivider} />
             <Text style={styles.notesLabel}>ANOTAÇÕES</Text>
             <Text style={styles.notes}>
               {debt.notes.trim() || 'Nenhuma anotação adicionada.'}
             </Text>
           </View>
+
+          {debt.payments.length ? (
+            <View style={styles.paymentCard}>
+              <Text style={styles.notesLabel}>HISTÓRICO DE PAGAMENTOS</Text>
+              {debt.payments.map((payment) => (
+                <View key={payment.id} style={styles.paymentRow}>
+                  <View style={styles.paymentCopy}>
+                    <Text
+                      style={[
+                        styles.paymentAmount,
+                        payment.reversedAt && styles.reversedPayment,
+                      ]}
+                    >
+                      {formatCurrency(payment.amountCents)}
+                    </Text>
+                    <Text style={styles.paymentDate}>
+                      {formatDate(payment.paidAt.slice(0, 10))}
+                      {payment.reversedAt ? ' · ESTORNADO' : ''}
+                    </Text>
+                    {payment.notes ? (
+                      <Text style={styles.paymentNote}>{payment.notes}</Text>
+                    ) : null}
+                  </View>
+                  {!payment.reversedAt && !isCancelled ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => onUndoPayment(payment.id)}
+                      style={styles.reverseButton}
+                    >
+                      <Text style={styles.reverseText}>ESTORNAR</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+            </View>
+          ) : null}
 
           {debt.installmentCount > 1 ? (
             <Pressable
@@ -116,6 +186,19 @@ export function DebtDetailsScreen({
             >
               <Text style={styles.installmentsButtonText}>
                 VER HISTÓRICO DE PARCELAS
+              </Text>
+              <Text style={styles.installmentsArrow}>↗</Text>
+            </Pressable>
+          ) : null}
+
+          {debt.status === 'open' || debt.status === 'partial' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRegisterPayment}
+              style={styles.installmentsButton}
+            >
+              <Text style={styles.installmentsButtonText}>
+                REGISTRAR PAGAMENTO
               </Text>
               <Text style={styles.installmentsArrow}>↗</Text>
             </Pressable>
@@ -138,10 +221,19 @@ export function DebtDetailsScreen({
               {isCancelled
                 ? 'REATIVAR PARCELA'
                 : isPaid
-                  ? 'REABRIR NA AGENDA'
-                  : 'MARCAR COMO PAGA'}
+                  ? 'DESFAZER ÚLTIMO PAGAMENTO'
+                  : 'QUITAR SALDO COMPLETO'}
             </Text>
           </Pressable>
+          {debt.recurrenceActive ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onStopRecurrence}
+              style={styles.deleteButton}
+            >
+              <Text style={styles.deleteText}>PARAR RECORRÊNCIA MENSAL</Text>
+            </Pressable>
+          ) : null}
           {!debt.installmentGroupId ? (
             <Pressable
               accessibilityRole="button"
@@ -302,6 +394,60 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: 16,
     marginBottom: 18,
+  },
+  paymentCard: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    padding: 16,
+    marginBottom: 18,
+  },
+  paymentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    paddingTop: 10,
+    marginTop: 10,
+  },
+  paymentCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  paymentAmount: {
+    color: colors.ink,
+    fontFamily: fonts.semiBold,
+    fontSize: 13,
+  },
+  reversedPayment: {
+    color: colors.muted,
+    textDecorationLine: 'line-through',
+  },
+  paymentDate: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    marginTop: 3,
+  },
+  paymentNote: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    marginTop: 3,
+  },
+  reverseButton: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 5,
+    marginLeft: 8,
+  },
+  reverseText: {
+    color: colors.danger,
+    fontFamily: fonts.semiBold,
+    fontSize: 8,
+    letterSpacing: 0.4,
   },
   infoRow: {
     flexDirection: 'row',

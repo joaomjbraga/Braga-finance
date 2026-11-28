@@ -5,8 +5,11 @@ import {
   clearCompletedHistory as removeCompletedHistory,
   createDebt,
   deleteDebt,
+  addDebtPayment,
   listDebts,
+  reverseDebtPayment,
   setDebtStatus,
+  stopRecurringRule,
   updateDebt,
   updateInstallmentPlan,
 } from '../database/debtRepository';
@@ -18,6 +21,7 @@ import {
 } from '../notifications/debtReminders';
 import type { DebtReminderResult } from '../notifications/debtReminders';
 import type { Debt, DebtDraft, DebtStatus } from '../types/debt';
+import { formatCurrency, localDateString } from '../utils/debtFormatting';
 
 export function useDebtAgenda(mode: DebtStatus) {
   const [debts, setDebts] = useState<Debt[]>([]);
@@ -28,6 +32,7 @@ export function useDebtAgenda(mode: DebtStatus) {
     const savedDebts = await listDebts();
     setDebts(savedDebts);
     setLoadError(false);
+    return savedDebts;
   }, []);
 
   useFocusEffect(
@@ -61,7 +66,12 @@ export function useDebtAgenda(mode: DebtStatus) {
   );
 
   const visibleDebts = useMemo(
-    () => debts.filter((debt) => debt.status === mode),
+    () =>
+      mode === 'open'
+        ? debts.filter(
+            (debt) => debt.status === 'open' || debt.status === 'partial',
+          )
+        : debts.filter((debt) => debt.status === mode),
     [debts, mode],
   );
 
@@ -82,12 +92,109 @@ export function useDebtAgenda(mode: DebtStatus) {
       savedDebts = await createDebt(draft);
     }
 
-    await refresh();
+    const refreshedDebts = await refresh();
+    const savedIds = new Set(savedDebts.map((savedDebt) => savedDebt.id));
+    const reminderDebts = refreshedDebts.filter(
+      (savedDebt) =>
+        savedIds.has(savedDebt.id) ||
+        Boolean(savedDebt.recurrenceId),
+    );
     try {
-      handleReminderResult(await syncDebtReminders(savedDebts));
+      await cancelDebtReminders([...savedIds]);
+      handleReminderResult(
+        await syncDebtReminders(reminderDebts, { replaceExisting: false }),
+      );
     } catch {
       showReminderError();
     }
+  }
+
+  async function registerPayment(
+    debt: Debt,
+    amountCents: number,
+    paidAt: string,
+    notes: string,
+  ) {
+    await addDebtPayment(debt.id, amountCents, paidAt, notes);
+    const refreshedDebts = await refresh();
+    const updatedDebt = refreshedDebts.find((item) => item.id === debt.id);
+    if (updatedDebt) {
+      try {
+        handleReminderResult(await syncDebtReminder(updatedDebt));
+      } catch {
+        showReminderError();
+      }
+    }
+  }
+
+  function undoPayment(debt: Debt, paymentId?: string) {
+    const payment =
+      paymentId
+        ? debt.payments.find(
+            (item) => item.id === paymentId && !item.reversedAt,
+          )
+        : [...debt.payments]
+            .reverse()
+            .find((item) => !item.reversedAt);
+    if (!payment) return;
+
+    Alert.alert(
+      'Estornar pagamento?',
+      `${formatCurrency(payment.amountCents)} será removido do saldo, mas o registro permanecerá no histórico.`,
+      [
+        { text: 'Manter', style: 'cancel' },
+        {
+          text: 'Estornar',
+          style: 'destructive',
+          onPress: () => {
+            void reverseDebtPayment(debt.id, payment.id)
+              .then(async () => {
+                const refreshedDebts = await refresh();
+                const updatedDebt = refreshedDebts.find(
+                  (item) => item.id === debt.id,
+                );
+                if (updatedDebt) {
+                  try {
+                    handleReminderResult(await syncDebtReminder(updatedDebt));
+                  } catch {
+                    showReminderError();
+                  }
+                }
+              })
+              .catch(showStorageError);
+          },
+        },
+      ],
+    );
+  }
+
+  function stopRecurrence(debt: Debt) {
+    if (!debt.recurrenceId || !debt.recurrenceActive) return;
+    const recurrenceId = debt.recurrenceId;
+
+    Alert.alert(
+      'Parar recorrência mensal?',
+      'Novos meses deixarão de ser gerados. Pendências futuras já criadas e com pagamentos registrados serão preservadas.',
+      [
+        { text: 'Continuar recorrendo', style: 'cancel' },
+        {
+          text: 'Parar recorrência',
+          style: 'destructive',
+          onPress: () => {
+            void stopRecurringRule(recurrenceId, debt.id)
+              .then(async (removedIds) => {
+                await refresh();
+                await cancelDebtReminders(removedIds).catch(showReminderError);
+                Alert.alert(
+                  'Recorrência encerrada',
+                  'A pendência atual foi mantida e novos meses não serão criados.',
+                );
+              })
+              .catch(showStorageError);
+          },
+        },
+      ],
+    );
   }
 
   async function clearCompletedDebtHistory(): Promise<{
@@ -106,38 +213,35 @@ export function useDebtAgenda(mode: DebtStatus) {
   }
 
   function togglePaid(debt: Debt) {
-    const nextStatus =
-      debt.status === 'cancelled'
-        ? 'open'
-        : debt.status === 'paid'
-          ? 'open'
-          : 'paid';
-    const message = debt.status === 'cancelled'
+    if (debt.status === 'paid') {
+      undoPayment(debt);
+      return;
+    }
+    const isCancelled = debt.status === 'cancelled';
+    const nextStatus = isCancelled ? 'open' : 'paid';
+    const message = isCancelled
       ? `Reativar “${debt.title}” na sua agenda?`
-      : nextStatus === 'paid'
-        ? `Marcar “${debt.title}” como paga?`
-        : `Reabrir “${debt.title}” na sua agenda?`;
-    const actionLabel =
-      debt.status === 'cancelled'
-        ? 'Reativar'
-        : nextStatus === 'paid'
-          ? 'Marcar como paga'
-          : 'Reabrir';
+      : `Registrar um pagamento de ${formatCurrency(debt.remainingCents)} e quitar “${debt.title}”?`;
 
-    Alert.alert('Atualizar pendência', message, [
+    Alert.alert(isCancelled ? 'Reativar parcela' : 'Quitar saldo restante', message, [
       { text: 'Agora não', style: 'cancel' },
       {
-        text: actionLabel,
+        text: isCancelled ? 'Reativar' : 'Registrar pagamento',
         onPress: () => {
-          void setDebtStatus(debt.id, nextStatus)
+          void (isCancelled
+            ? setDebtStatus(debt.id, nextStatus)
+            : addDebtPayment(
+                debt.id,
+                debt.remainingCents,
+                localDateString(),
+                '',
+              ))
             .then(async () => {
-              await refresh();
-              const updatedDebt: Debt = {
-                ...debt,
-                status: nextStatus,
-                paidAt: nextStatus === 'paid' ? new Date().toISOString() : null,
-                cancelledAt: null,
-              };
+              const refreshedDebts = await refresh();
+              const updatedDebt = refreshedDebts.find(
+                (item) => item.id === debt.id,
+              );
+              if (!updatedDebt) return;
               try {
                 handleReminderResult(await syncDebtReminder(updatedDebt));
               } catch {
@@ -151,7 +255,12 @@ export function useDebtAgenda(mode: DebtStatus) {
   }
 
   function cancelInstallment(debt: Debt) {
-    if (!debt.installmentGroupId || debt.status !== 'open') return;
+    if (
+      !debt.installmentGroupId ||
+      (debt.status !== 'open' && debt.status !== 'partial')
+    ) {
+      return;
+    }
 
     Alert.alert(
       'Cancelar parcela',
@@ -184,7 +293,7 @@ export function useDebtAgenda(mode: DebtStatus) {
 
   function confirmDelete(debt: Debt) {
     if (debt.installmentGroupId) {
-      if (debt.status === 'open') {
+      if (debt.status === 'open' || debt.status === 'partial') {
         cancelInstallment(debt);
       }
       return;
@@ -214,6 +323,9 @@ export function useDebtAgenda(mode: DebtStatus) {
     loadError,
     refresh,
     saveDebt,
+    registerPayment,
+    undoPayment,
+    stopRecurrence,
     clearCompletedDebtHistory,
     togglePaid,
     cancelInstallment,

@@ -100,7 +100,12 @@ export async function syncDebtReminders(
   const reminders: Array<{ debt: Debt; offset: number; date: Date }> = [];
 
   for (const debt of debts) {
-    if (debt.status !== 'open' || debt.dueDate < today) continue;
+    if (
+      (debt.status !== 'open' && debt.status !== 'partial') ||
+      debt.dueDate < today
+    ) {
+      continue;
+    }
 
     const [year, month, day] = debt.dueDate.split('-').map(Number);
     const dueDate = new Date(year, month - 1, day, 12, 0, 0, 0);

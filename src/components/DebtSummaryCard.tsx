@@ -10,16 +10,22 @@ type Props = {
 };
 
 export function DebtSummaryCard({ debts }: Props) {
-  const openDebts = debts.filter((debt) => debt.status === 'open');
+  const openDebts = debts.filter(
+    (debt) => debt.status === 'open' || debt.status === 'partial',
+  );
   const today = localDateString();
+  const month = today.slice(0, 7);
   const dueSoonDebts = openDebts.filter(
     (debt) => debt.dueDate >= today && debt.dueDate <= addDays(today, 7),
   );
-  const openTotal = openDebts.reduce((sum, debt) => sum + debt.amountCents, 0);
-  const dueSoonTotal = dueSoonDebts.reduce(
-    (sum, debt) => sum + debt.amountCents,
+  const overdueDebts = openDebts.filter((debt) => debt.dueDate < today);
+  const monthDebts = openDebts.filter((debt) => debt.dueDate.startsWith(month));
+  const remainingTotal = openDebts.reduce(
+    (sum, debt) => sum + debt.remainingCents,
     0,
   );
+  const totalOf = (items: Debt[]) =>
+    items.reduce((sum, debt) => sum + debt.remainingCents, 0);
 
   return (
     <View style={styles.summary}>
@@ -27,7 +33,7 @@ export function DebtSummaryCard({ debts }: Props) {
         <View style={styles.totalGroup}>
           <Text style={styles.label}>TOTAL EM ABERTO</Text>
           <Text adjustsFontSizeToFit numberOfLines={1} style={styles.total}>
-            {formatCurrency(openTotal)}
+            {formatCurrency(remainingTotal)}
           </Text>
           <Text style={styles.count}>
             {openDebts.length} {openDebts.length === 1 ? 'pendência ativa' : 'pendências ativas'}
@@ -42,22 +48,47 @@ export function DebtSummaryCard({ debts }: Props) {
 
       <View style={styles.divider} />
 
-      <View style={styles.dueRow}>
-        <View style={styles.dueInfo}>
-          <View style={styles.dueMarker} />
-          <View>
-            <Text style={styles.dueLabel}>PRÓXIMOS 7 DIAS</Text>
-            <Text style={styles.dueDetail}>
-              {dueSoonDebts.length
-                ? `${dueSoonDebts.length} ${dueSoonDebts.length === 1 ? 'vencimento' : 'vencimentos'}`
-                : 'Nenhum vencimento previsto'}
-            </Text>
-          </View>
-        </View>
-        <Text adjustsFontSizeToFit numberOfLines={1} style={styles.dueTotal}>
-          {formatCurrency(dueSoonTotal)}
-        </Text>
+      <View style={styles.metrics}>
+        <Metric
+          label="VENCIDAS"
+          count={overdueDebts.length}
+          amount={totalOf(overdueDebts)}
+        />
+        <Metric
+          label="PRÓXIMOS 7 DIAS"
+          count={dueSoonDebts.length}
+          amount={totalOf(dueSoonDebts)}
+        />
+        <Metric
+          label="ESTE MÊS"
+          count={monthDebts.length}
+          amount={totalOf(monthDebts)}
+        />
       </View>
+    </View>
+  );
+}
+
+function Metric({
+  label,
+  count,
+  amount,
+}: {
+  label: string;
+  count: number;
+  amount: number;
+}) {
+  return (
+    <View style={styles.metric}>
+      <Text numberOfLines={1} style={styles.dueLabel}>
+        {label}
+      </Text>
+      <Text adjustsFontSizeToFit numberOfLines={1} style={styles.dueTotal}>
+        {formatCurrency(amount)}
+      </Text>
+      <Text style={styles.dueDetail}>
+        {count} {count === 1 ? 'conta' : 'contas'}
+      </Text>
     </View>
   );
 }
@@ -121,20 +152,13 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 11,
   },
-  dueRow: {
+  metrics: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 7,
   },
-  dueInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  metric: {
     flex: 1,
-  },
-  dueMarker: {
-    width: 3,
-    height: 29,
-    marginRight: 10,
+    minWidth: 0,
   },
   dueLabel: {
     color: colors.onPrimary,
@@ -152,7 +176,6 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontFamily: fonts.semiBold,
     fontSize: 13,
-    marginLeft: 8,
-    maxWidth: '43%',
+    marginTop: 4,
   },
 });

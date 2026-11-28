@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -10,6 +11,11 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DebtCard } from '../components/DebtCard';
+import {
+  DebtListControls,
+  filterDebts,
+  type DebtListFilter,
+} from '../components/DebtListControls';
 import { DebtListState } from '../components/DebtListState';
 import { DebtRouteState } from '../components/DebtRouteState';
 import { useDebtAgenda } from '../hooks/useDebtAgenda';
@@ -19,6 +25,8 @@ import { fonts } from '../theme/fonts';
 
 export function PaidDebtsScreen() {
   const router = useRouter();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<DebtListFilter>('all');
   const {
     visibleDebts,
     loading,
@@ -28,6 +36,10 @@ export function PaidDebtsScreen() {
     togglePaid,
     confirmDelete,
   } = useDebtAgenda('paid');
+  const filteredDebts = useMemo(
+    () => filterDebts(visibleDebts, 'paid', query, filter),
+    [visibleDebts, query, filter],
+  );
 
   function showDetails(debt: Debt) {
     router.push({
@@ -135,18 +147,34 @@ export function PaidDebtsScreen() {
               onAction={retryLoading}
             />
           ) : visibleDebts.length ? (
-            <View style={styles.debtList}>
-              {visibleDebts.map((debt) => (
-                <DebtCard
-                  key={debt.id}
-                  debt={debt}
-                  onOpen={showDetails}
-                  onTogglePaid={togglePaid}
-                  onDelete={confirmDelete}
-                  onShowInstallments={showInstallments}
+            <>
+              <DebtListControls
+                mode="paid"
+                query={query}
+                filter={filter}
+                onQueryChange={setQuery}
+                onFilterChange={setFilter}
+              />
+              {filteredDebts.length ? (
+                <View style={styles.debtList}>
+                  {filteredDebts.map((debt) => (
+                    <DebtCard
+                      key={debt.id}
+                      debt={debt}
+                      onOpen={showDetails}
+                      onTogglePaid={togglePaid}
+                      onDelete={confirmDelete}
+                      onShowInstallments={showInstallments}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <DebtListState
+                  title="Nenhuma pendência encontrada."
+                  message="Ajuste a busca ou escolha outro filtro."
                 />
-              ))}
-            </View>
+              )}
+            </>
           ) : (
             <DebtListState
               title="Seu histórico começa aqui."

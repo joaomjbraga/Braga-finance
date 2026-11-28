@@ -152,7 +152,11 @@ function getPlanSummaries(debts: Debt[]): PlanSummary[] {
       );
       const nextDueDate =
         sorted
-          .filter((installment) => installment.status === 'open')
+          .filter(
+            (installment) =>
+              installment.status === 'open' ||
+              installment.status === 'partial',
+          )
           .map((installment) => installment.dueDate)
           .sort()[0] ?? null;
       const totalCount = Math.max(
@@ -160,7 +164,9 @@ function getPlanSummaries(debts: Debt[]): PlanSummary[] {
         ...sorted.map((installment) => installment.installmentCount),
       );
       const representative =
-        sorted.find((item) => item.status === 'open') ?? sorted[0];
+        sorted.find(
+          (item) => item.status === 'open' || item.status === 'partial',
+        ) ?? sorted[0];
 
       return {
         groupId,
@@ -169,7 +175,9 @@ function getPlanSummaries(debts: Debt[]): PlanSummary[] {
         totalCount,
         unrecordedCount: totalCount - sorted.length,
         paidCount: sorted.filter((item) => item.status === 'paid').length,
-        openCount: sorted.filter((item) => item.status === 'open').length,
+        openCount: sorted.filter(
+          (item) => item.status === 'open' || item.status === 'partial',
+        ).length,
         cancelledCount: sorted.filter((item) => item.status === 'cancelled')
           .length,
         totalAmount: sorted.reduce((sum, item) => sum + item.amountCents, 0),

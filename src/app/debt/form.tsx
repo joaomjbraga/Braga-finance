@@ -20,7 +20,9 @@ export default function DebtFormRoute() {
         )
     : undefined;
   const debt = groupId
-    ? installmentPlan?.find((item) => item.status === 'open') ?? null
+    ? installmentPlan?.find(
+        (item) => item.status === 'open' || item.status === 'partial',
+      ) ?? null
     : id
       ? debts.find((item) => item.id === id) ?? null
       : null;

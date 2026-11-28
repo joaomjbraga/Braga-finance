@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -12,6 +13,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { debtIllustrations } from '../assets/debtIllustrations';
 import { DebtActionCard } from '../components/DebtActionCard';
 import { DebtCard } from '../components/DebtCard';
+import {
+  DebtListControls,
+  filterDebts,
+  type DebtListFilter,
+} from '../components/DebtListControls';
 import { DebtListState } from '../components/DebtListState';
 import { DebtSummaryCard } from '../components/DebtSummaryCard';
 import { useDebtAgenda } from '../hooks/useDebtAgenda';
@@ -30,6 +36,12 @@ export function OpenDebtsScreen() {
     togglePaid,
     confirmDelete,
   } = useDebtAgenda('open');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<DebtListFilter>('all');
+  const filteredDebts = useMemo(
+    () => filterDebts(visibleDebts, 'open', query, filter),
+    [visibleDebts, query, filter],
+  );
 
   function showForm(debt?: Debt) {
     router.push({
@@ -41,6 +53,13 @@ export function OpenDebtsScreen() {
   function showDetails(debt: Debt) {
     router.push({
       pathname: '/debt/[id]',
+      params: { id: debt.id },
+    });
+  }
+
+  function showPaymentEditor(debt: Debt) {
+    router.push({
+      pathname: '/debt/[id]/payment',
       params: { id: debt.id },
     });
   }
@@ -88,13 +107,22 @@ export function OpenDebtsScreen() {
               <Text style={styles.sectionKicker}>ATALHOS</Text>
               <Text style={styles.sectionTitle}>Ações</Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={showInstallmentPlans}
-              style={styles.plansButton}
-            >
-              <Text style={styles.plansButtonText}>PLANOS</Text>
-            </Pressable>
+            <View style={styles.headingActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={showInstallmentPlans}
+                style={styles.plansButton}
+              >
+                <Text style={styles.plansButtonText}>PLANOS</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/data-tools')}
+                style={styles.plansButton}
+              >
+                <Text style={styles.plansButtonText}>DADOS</Text>
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView
@@ -142,18 +170,35 @@ export function OpenDebtsScreen() {
           ) : loading ? (
             <DebtListState message="Abrindo sua agenda…" />
           ) : visibleDebts.length ? (
-            <View style={styles.debtList}>
-              {visibleDebts.map((debt) => (
-                <DebtCard
-                  key={debt.id}
-                  debt={debt}
-                  onOpen={showDetails}
-                  onTogglePaid={togglePaid}
-                  onDelete={confirmDelete}
-                  onShowInstallments={showInstallments}
+            <>
+              <DebtListControls
+                mode="open"
+                query={query}
+                filter={filter}
+                onQueryChange={setQuery}
+                onFilterChange={setFilter}
+              />
+              {filteredDebts.length ? (
+                <View style={styles.debtList}>
+                  {filteredDebts.map((debt) => (
+                    <DebtCard
+                      key={debt.id}
+                      debt={debt}
+                      onOpen={showDetails}
+                      onTogglePaid={togglePaid}
+                      onRegisterPayment={showPaymentEditor}
+                      onDelete={confirmDelete}
+                      onShowInstallments={showInstallments}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <DebtListState
+                  title="Nenhuma pendência encontrada."
+                  message="Ajuste a busca ou escolha outro filtro."
                 />
-              ))}
-            </View>
+              )}
+            </>
           ) : (
             <DebtListState
               title="Tudo em dia por aqui."
@@ -193,6 +238,10 @@ const styles = StyleSheet.create({
     minHeight: 36,
     justifyContent: 'center',
     paddingHorizontal: 10,
+  },
+  headingActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   plansButtonText: {
     color: colors.primaryLight,

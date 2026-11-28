@@ -13,6 +13,8 @@ export default function DebtDetailsRoute() {
     loadError,
     refresh,
     togglePaid,
+    undoPayment,
+    stopRecurrence,
     confirmDelete,
   } = useDebtAgenda('open');
   const debt = debts.find((item) => item.id === id);
@@ -62,6 +64,14 @@ export default function DebtDetailsRoute() {
         })
       }
       onTogglePaid={() => togglePaid(debt)}
+      onRegisterPayment={() =>
+        router.push({
+          pathname: '/debt/[id]/payment',
+          params: { id: debt.id },
+        })
+      }
+      onUndoPayment={(paymentId) => undoPayment(debt, paymentId)}
+      onStopRecurrence={() => stopRecurrence(debt)}
       onDelete={() => confirmDelete(debt)}
       onShowInstallments={() => {
         if (debt.installmentGroupId) {

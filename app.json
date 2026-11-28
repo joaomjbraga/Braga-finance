@@ -10,10 +10,6 @@
     ],
     "icon": "./assets/brand/app-logo.png",
     "userInterfaceStyle": "dark",
-    "androidNavigationBar": {
-      "backgroundColor": "#09090B",
-      "barStyle": "light-content"
-    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon-foreground.png",
@@ -42,8 +38,15 @@
         }
       ],
       "expo-status-bar",
+      [
+        "expo-navigation-bar",
+        {
+          "style": "light"
+        }
+      ],
       "expo-font",
-      "expo-router"
+      "expo-router",
+      "expo-sharing"
     ]
   }
 }

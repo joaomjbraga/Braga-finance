@@ -49,6 +49,7 @@ type FormValues = {
   notes: string;
   isInstallment: boolean;
   installmentCount: string;
+  isRecurring: boolean;
 };
 
 const emptyForm = (): FormValues => ({
@@ -59,6 +60,7 @@ const emptyForm = (): FormValues => ({
   notes: '',
   isInstallment: false,
   installmentCount: '2',
+  isRecurring: false,
 });
 
 export function DebtEditorScreen({
@@ -69,7 +71,10 @@ export function DebtEditorScreen({
   onSave,
 }: Props) {
   const openPlanInstallments = installmentPlan
-    ?.filter((installment) => installment.status === 'open')
+    ?.filter(
+      (installment) =>
+        installment.status === 'open' || installment.status === 'partial',
+    )
     .sort(
       (first, second) => first.installmentNumber - second.installmentNumber,
     );
@@ -92,6 +97,7 @@ export function DebtEditorScreen({
             notes: formDebt.notes,
             isInstallment: formDebt.installmentCount > 1,
             installmentCount: String(formDebt.installmentCount),
+            isRecurring: false,
           }
         : emptyForm(),
     );
@@ -145,6 +151,7 @@ export function DebtEditorScreen({
           dueDate,
           notes: form.notes,
           installmentCount,
+          recurring: form.isRecurring,
         },
         debt,
         installmentPlan,
@@ -219,7 +226,13 @@ export function DebtEditorScreen({
             <Switch
               accessibilityLabel="Parcelar esta pendência"
               value={form.isInstallment}
-              onValueChange={(value) => update('isInstallment', value)}
+              onValueChange={(value) =>
+                setForm((current) => ({
+                  ...current,
+                  isInstallment: value,
+                  isRecurring: value ? false : current.isRecurring,
+                }))
+              }
               trackColor={{ false: colors.line, true: colors.primaryLight }}
               thumbColor={form.isInstallment ? colors.accent : colors.muted}
             />
@@ -240,6 +253,32 @@ export function DebtEditorScreen({
             <Text style={styles.installmentDescription}>
               As alterações serão aplicadas somente a esta parcela.
             </Text>
+          </View>
+        ) : null}
+        {debt?.recurrenceActive ? (
+          <View style={styles.installmentInfo}>
+            <Text style={styles.installmentInfoTitle}>OCORRÊNCIA MENSAL</Text>
+            <Text style={styles.installmentDescription}>
+              Esta edição altera somente este mês. A recorrência futura mantém
+              os dados atuais.
+            </Text>
+          </View>
+        ) : null}
+        {!debt && !form.isInstallment ? (
+          <View style={styles.installmentOption}>
+            <View style={styles.installmentCopy}>
+              <Text style={styles.installmentTitle}>Repetir todo mês</Text>
+              <Text style={styles.installmentDescription}>
+                Gera os meses pendentes e mantém o próximo mês previsto.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Repetir esta pendência todo mês"
+              value={form.isRecurring}
+              onValueChange={(value) => update('isRecurring', value)}
+              trackColor={{ false: colors.line, true: colors.primaryLight }}
+              thumbColor={form.isRecurring ? colors.accent : colors.muted}
+            />
           </View>
         ) : null}
         {!debt && form.isInstallment ? (

@@ -8,6 +8,7 @@ type Props = {
   debt: Debt;
   onOpen: (debt: Debt) => void;
   onTogglePaid: (debt: Debt) => void;
+  onRegisterPayment?: (debt: Debt) => void;
   onDelete: (debt: Debt) => void;
   onShowInstallments?: (groupId: string) => void;
 };
@@ -16,6 +17,7 @@ export function DebtCard({
   debt,
   onOpen,
   onTogglePaid,
+  onRegisterPayment,
   onDelete,
   onShowInstallments,
 }: Props) {
@@ -46,7 +48,9 @@ export function DebtCard({
               {debt.title}
             </Text>
             <Text style={[styles.amount, isPaid ? styles.paidAmount : styles.openAmount]}>
-              {formatCurrency(debt.amountCents)}
+              {formatCurrency(
+                isPaid ? debt.amountCents : debt.remainingCents,
+              )}
             </Text>
           </View>
           <View style={styles.creditorRow}>
@@ -58,12 +62,17 @@ export function DebtCard({
                 PARC. {debt.installmentNumber}/{debt.installmentCount}
               </Text>
             ) : null}
+            {debt.recurrenceActive ? (
+              <Text style={styles.installment}>MENSAL</Text>
+            ) : null}
           </View>
           <View style={styles.statusRow}>
             <Text style={[styles.status, styles[`status_${timing.tone}`]]}>
               {isPaid && debt.paidAt
                 ? `PAGA EM ${formatDate(debt.paidAt.slice(0, 10))}`
-                : timing.label}
+                : debt.status === 'partial'
+                  ? `PAGO ${formatCurrency(debt.paidCents)} · ${timing.label}`
+                  : timing.label}
             </Text>
             {!isPaid ? (
               <Text style={styles.reminder}>· VÉSPERA + DIA · 09:00</Text>
@@ -74,14 +83,20 @@ export function DebtCard({
         <View style={styles.actions}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => onTogglePaid(debt)}
+            onPress={() =>
+              isPaid
+                ? onTogglePaid(debt)
+                : onRegisterPayment
+                  ? onRegisterPayment(debt)
+                  : onTogglePaid(debt)
+            }
             style={styles.actionButton}
           >
             <View style={[styles.check, isPaid && styles.checked]}>
               {isPaid ? <Text style={styles.checkmark}>✓</Text> : null}
             </View>
             <Text style={[styles.actionText, isPaid && styles.reopenText]}>
-              {isPaid ? 'REABRIR' : 'MARCAR COMO PAGA'}
+              {isPaid ? 'DESFAZER' : 'REGISTRAR PAGAMENTO'}
             </Text>
           </Pressable>
           {installmentGroupId && onShowInstallments ? (

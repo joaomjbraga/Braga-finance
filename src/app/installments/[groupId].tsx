@@ -68,6 +68,12 @@ export default function InstallmentPlanRoute() {
         })
       }
       onTogglePaid={togglePaid}
+      onRegisterPayment={(debt) =>
+        router.push({
+          pathname: '/debt/[id]/payment',
+          params: { id: debt.id },
+        })
+      }
       onCancel={cancelInstallment}
       onEditPlan={() =>
         router.push({
