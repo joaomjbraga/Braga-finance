@@ -9,7 +9,7 @@ Tudo acontece no próprio celular. Não é preciso criar conta nem fazer login, 
 - **Cadastrar pendências** com nome, credor, valor, vencimento e anotações.
 - **Acompanhar o saldo** de cada pendência, com destaque para o que vence hoje, o que está atrasado e o que vem por aí.
 - **Registrar pagamentos** parciais ou quitar o valor inteiro de uma vez.
-- **Estornar pagamentos** quando algo foi registrado por engano — o registro continua no histórico, mas deixa de contar no saldo.
+- **Estornar pagamentos** quando algo foi registrado por engano o registro continua no histórico, mas deixa de contar no saldo.
 - **Parcelar uma conta** em até 120 parcelas mensais, com histórico e progresso do plano (pagas, em aberto e canceladas).
 - **Repetir uma pendência todo mês**, sem precisar criar uma nova a cada vez.
 - **Cancelar e reativar parcelas** de um plano sem apagar o histórico.
@@ -66,14 +66,14 @@ eas build --platform android --profile production
 
 ## Visão rápida da estrutura
 
-- `src/app` — telas e navegação do aplicativo.
-- `src/screens` — o conteúdo de cada tela.
-- `src/components` — cartões, botões, barra inferior e outros elementos visuais.
-- `src/database` — onde os dados são salvos e manipulados.
-- `src/notifications` — agendamento dos lembretes.
-- `src/services` — criação de backup e exportação em CSV.
-- `src/hooks` — a lógica usada pelas telas para carregar e atualizar os dados.
-- `src/theme` e `src/assets` — cores, fontes e ilustrações.
-- `android` — arquivos usados para gerar o app Android.
+- `src/app` telas e navegação do aplicativo.
+- `src/screens` o conteúdo de cada tela.
+- `src/components` cartões, botões, barra inferior e outros elementos visuais.
+- `src/database` onde os dados são salvos e manipulados.
+- `src/notifications` agendamento dos lembretes.
+- `src/services` criação de backup e exportação em CSV.
+- `src/hooks` a lógica usada pelas telas para carregar e atualizar os dados.
+- `src/theme` e `src/assets` cores, fontes e ilustrações.
+- `android` arquivos usados para gerar o app Android.
 
 O projeto tem interface escura, textos em português e valores em reais. Por enquanto, suporta apenas Android.
