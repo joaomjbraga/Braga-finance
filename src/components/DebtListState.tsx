@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   actionText: {
-    color: colors.primary,
+    color: colors.primaryLight,
     fontFamily: fonts.semiBold,
     fontSize: 10,
     letterSpacing: 0.8,

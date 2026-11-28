@@ -30,7 +30,7 @@ export function DebtSummaryCard({ debts }: Props) {
             {formatCurrency(openTotal)}
           </Text>
           <Text style={styles.count}>
-            {openDebts.length} {openDebts.length === 1 ? 'dívida ativa' : 'dívidas ativas'}
+            {openDebts.length} {openDebts.length === 1 ? 'pendência ativa' : 'pendências ativas'}
           </Text>
         </View>
         <Image

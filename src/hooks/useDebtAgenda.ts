@@ -50,11 +50,6 @@ export function useDebtAgenda(mode: DebtStatus) {
     }, []),
   );
 
-  const openCount = useMemo(
-    () => debts.filter((debt) => debt.status === 'open').length,
-    [debts],
-  );
-  const paidCount = debts.length - openCount;
   const visibleDebts = useMemo(
     () => debts.filter((debt) => debt.status === mode),
     [debts, mode],
@@ -90,7 +85,7 @@ export function useDebtAgenda(mode: DebtStatus) {
         ? `Marcar “${debt.title}” como paga?`
         : `Reabrir “${debt.title}” na sua agenda?`;
 
-    Alert.alert('Atualizar dívida', message, [
+    Alert.alert('Atualizar pendência', message, [
       { text: 'Agora não', style: 'cancel' },
       {
         text: nextStatus === 'paid' ? 'Marcar como paga' : 'Reabrir',
@@ -116,7 +111,7 @@ export function useDebtAgenda(mode: DebtStatus) {
   }
 
   function confirmDelete(debt: Debt) {
-    Alert.alert('Excluir dívida', `“${debt.title}” será removida da agenda.`, [
+    Alert.alert('Excluir pendência', `“${debt.title}” será removida da agenda.`, [
       { text: 'Manter', style: 'cancel' },
       {
         text: 'Excluir',
@@ -136,8 +131,6 @@ export function useDebtAgenda(mode: DebtStatus) {
   return {
     debts,
     visibleDebts,
-    openCount,
-    paidCount,
     loading,
     loadError,
     refresh,
@@ -151,7 +144,7 @@ function handleReminderResult(result: DebtReminderResult) {
   if (result === 'permission-denied') {
     Alert.alert(
       'Ative os lembretes',
-      'A dívida foi salva, mas o Android não autorizou notificações. Você pode ativá-las nas configurações do app.',
+      'A pendência foi salva, mas o Android não autorizou notificações. Você pode ativá-las nas configurações do app.',
       [
         { text: 'Agora não', style: 'cancel' },
         {
@@ -165,7 +158,7 @@ function handleReminderResult(result: DebtReminderResult) {
   } else if (result === 'time-passed') {
     Alert.alert(
       'Lembrete não agendado',
-      'A dívida foi salva, mas o horário das 09:00 de hoje já passou.',
+      'A pendência foi salva, mas o horário das 09:00 de hoje já passou.',
     );
   }
 }
@@ -173,7 +166,7 @@ function handleReminderResult(result: DebtReminderResult) {
 function showReminderError() {
   Alert.alert(
     'Lembrete não agendado',
-    'A dívida foi salva, mas o lembrete não pôde ser programado.',
+    'A pendência foi salva, mas o lembrete não pôde ser programado.',
   );
 }
 

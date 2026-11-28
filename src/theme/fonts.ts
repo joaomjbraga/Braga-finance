@@ -1,6 +1,6 @@
 export const fonts = {
-  regular: 'Inter',
-  medium: 'InterMedium',
-  semiBold: 'InterSemiBold',
-  bold: 'InterBold',
+  regular: 'Lato',
+  medium: 'LatoMedium',
+  semiBold: 'LatoSemiBold',
+  bold: 'LatoBold',
 } as const;

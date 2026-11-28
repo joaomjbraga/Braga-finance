@@ -1,5 +1,5 @@
-import { DebtAgendaScreen } from '../../screens/DebtAgendaScreen';
+import { PaidDebtsScreen } from '../../screens/PaidDebtsScreen';
 
 export default function PaidTab() {
-  return <DebtAgendaScreen mode="paid" />;
+  return <PaidDebtsScreen />;
 }

@@ -1,5 +1,5 @@
-import { DebtAgendaScreen } from '../../screens/DebtAgendaScreen';
+import { OpenDebtsScreen } from '../../screens/OpenDebtsScreen';
 
-export default function AgendaTab() {
-  return <DebtAgendaScreen mode="open" />;
+export default function OpenDebtsTab() {
+  return <OpenDebtsScreen />;
 }

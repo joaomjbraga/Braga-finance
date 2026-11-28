@@ -9,12 +9,16 @@
       "android"
     ],
     "icon": "./assets/brand/app-logo.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "androidNavigationBar": {
+      "backgroundColor": "#09090B",
+      "barStyle": "light-content"
+    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/adaptive-icon-foreground.png",
         "monochromeImage": "./assets/brand/adaptive-icon-monochrome.png",
-        "backgroundColor": "#FFF8E8"
+        "backgroundColor": "#F2EBFF"
       },
       "package": "com.joaomjbraga.Bragafinance"
     },
@@ -25,7 +29,7 @@
           "image": "./assets/brand/app-logo.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#FFF8E8"
+          "backgroundColor": "#09090B"
         }
       ],
       [
@@ -33,7 +37,7 @@
         {
           "icon": "./assets/notifications/notification-small-icon.png",
           "largeIcon": "./assets/brand/adaptive-icon-foreground.png",
-          "color": "#0C4F3A",
+          "color": "#54208F",
           "defaultChannel": "debt-reminders"
         }
       ],

@@ -25,7 +25,7 @@ export type DebtReminderResult =
 async function ensureReminderChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Vencimentos',
-    description: 'Lembretes das dívidas que vencem hoje',
+    description: 'Lembretes das pendências que vencem hoje',
     importance: Notifications.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: colors.primary,
@@ -71,7 +71,7 @@ export async function syncDebtReminder(
   const creditor = debt.creditor ? ` para ${debt.creditor}` : '';
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: 'Hoje vence uma dívida',
+      title: 'Hoje vence uma pendência',
       body: `${debt.title}${creditor} · ${formatCurrency(debt.amountCents)}`,
       sound: 'default',
       color: colors.primary,

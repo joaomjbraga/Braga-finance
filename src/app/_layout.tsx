@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+import { Lato_400Regular } from '@expo-google-fonts/lato/400Regular';
+import { Lato_700Bold } from '@expo-google-fonts/lato/700Bold';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
@@ -16,10 +14,10 @@ SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Inter: Inter_400Regular,
-    InterMedium: Inter_500Medium,
-    InterSemiBold: Inter_600SemiBold,
-    InterBold: Inter_700Bold,
+    Lato: Lato_400Regular,
+    LatoMedium: Lato_400Regular,
+    LatoSemiBold: Lato_700Bold,
+    LatoBold: Lato_700Bold,
   });
 
   useEffect(() => {

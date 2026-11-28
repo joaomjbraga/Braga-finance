@@ -6,12 +6,12 @@ import { fonts } from '../theme/fonts';
 
 type Props = {
   debt: Debt;
-  onEdit: (debt: Debt) => void;
+  onOpen: (debt: Debt) => void;
   onTogglePaid: (debt: Debt) => void;
   onDelete: (debt: Debt) => void;
 };
 
-export function DebtCard({ debt, onEdit, onTogglePaid, onDelete }: Props) {
+export function DebtCard({ debt, onOpen, onTogglePaid, onDelete }: Props) {
   const timing = getDebtTiming(debt);
   const isPaid = debt.status === 'paid';
   const month = new Date(`${debt.dueDate}T12:00:00`)
@@ -29,8 +29,8 @@ export function DebtCard({ debt, onEdit, onTogglePaid, onDelete }: Props) {
       <View style={styles.content}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Editar ${debt.title}`}
-          onPress={() => onEdit(debt)}
+          accessibilityLabel={`Ver detalhes de ${debt.title}`}
+          onPress={() => onOpen(debt)}
           style={styles.details}
         >
           <View style={styles.titleRow}>
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   paidRow: {
-    opacity: 0.72,
+    opacity: 0.88,
   },
   dateBlock: {
     width: 48,
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   month: {
-    color: colors.primary,
+    color: colors.onPrimaryMuted,
     fontFamily: fonts.semiBold,
     fontSize: 8,
     letterSpacing: 0.7,
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     color: colors.accent,
   },
   paidAmount: {
-    color: colors.primary,
+    color: colors.onPrimaryMuted,
   },
   statusRow: {
     flexDirection: 'row',
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.7,
   },
   status_paid: {
-    color: colors.primary,
+    color: colors.onPrimaryMuted,
   },
   status_late: {
     color: colors.accent,
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.primary,
+    borderColor: colors.primaryLight,
     marginRight: 7,
   },
   checked: {
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     lineHeight: 14,
   },
   actionText: {
-    color: colors.primary,
+    color: colors.onPrimaryMuted,
     fontFamily: fonts.semiBold,
     fontSize: 9,
     letterSpacing: 0.5,
