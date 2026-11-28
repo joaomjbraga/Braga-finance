@@ -4,22 +4,42 @@
     "slug": "Braga-finance",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "scheme": "braga-finance",
+    "platforms": [
+      "android"
+    ],
+    "icon": "./assets/brand/app-logo.png",
     "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
-    },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/brand/adaptive-icon-foreground.png",
+        "monochromeImage": "./assets/brand/adaptive-icon-monochrome.png",
+        "backgroundColor": "#FFF8E8"
       },
-      "predictiveBackGestureEnabled": false
+      "package": "com.joaomjbraga.Bragafinance"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand/app-logo.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFF8E8"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notifications/notification-small-icon.png",
+          "largeIcon": "./assets/brand/adaptive-icon-foreground.png",
+          "color": "#0C4F3A",
+          "defaultChannel": "debt-reminders"
+        }
+      ],
+      "expo-status-bar",
+      "expo-font",
+      "expo-router"
+    ]
   }
 }

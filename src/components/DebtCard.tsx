@@ -1,0 +1,254 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { Debt } from '../types/debt';
+import { formatCurrency, formatDate, getDebtTiming } from '../utils/debtFormatting';
+import { colors } from '../theme/colors';
+import { fonts } from '../theme/fonts';
+
+type Props = {
+  debt: Debt;
+  onEdit: (debt: Debt) => void;
+  onTogglePaid: (debt: Debt) => void;
+  onDelete: (debt: Debt) => void;
+};
+
+export function DebtCard({ debt, onEdit, onTogglePaid, onDelete }: Props) {
+  const timing = getDebtTiming(debt);
+  const isPaid = debt.status === 'paid';
+  const month = new Date(`${debt.dueDate}T12:00:00`)
+    .toLocaleDateString('pt-BR', { month: 'short' })
+    .replace('.', '')
+    .toUpperCase();
+
+  return (
+    <View style={[styles.row, isPaid && styles.paidRow]}>
+      <View style={[styles.dateBlock, styles[`date_${timing.tone}`]]}>
+        <Text style={styles.month}>{month}</Text>
+        <Text style={styles.day}>{debt.dueDate.slice(8, 10)}</Text>
+      </View>
+
+      <View style={styles.content}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Editar ${debt.title}`}
+          onPress={() => onEdit(debt)}
+          style={styles.details}
+        >
+          <View style={styles.titleRow}>
+            <Text numberOfLines={1} style={[styles.title, isPaid && styles.paidText]}>
+              {debt.title}
+            </Text>
+            <Text style={[styles.amount, isPaid ? styles.paidAmount : styles.openAmount]}>
+              {formatCurrency(debt.amountCents)}
+            </Text>
+          </View>
+          <Text numberOfLines={1} style={styles.creditor}>
+            {debt.creditor || 'Sem credor informado'}
+          </Text>
+          <View style={styles.statusRow}>
+            <Text style={[styles.status, styles[`status_${timing.tone}`]]}>
+              {isPaid && debt.paidAt
+                ? `PAGA EM ${formatDate(debt.paidAt.slice(0, 10))}`
+                : timing.label}
+            </Text>
+            {!isPaid ? <Text style={styles.reminder}>· LEMBRETE ÀS 09:00</Text> : null}
+          </View>
+        </Pressable>
+
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onTogglePaid(debt)}
+            style={styles.actionButton}
+          >
+            <View style={[styles.check, isPaid && styles.checked]}>
+              {isPaid ? <Text style={styles.checkmark}>✓</Text> : null}
+            </View>
+            <Text style={[styles.actionText, isPaid && styles.reopenText]}>
+              {isPaid ? 'REABRIR' : 'MARCAR COMO PAGA'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Excluir ${debt.title}`}
+            onPress={() => onDelete(debt)}
+            style={styles.deleteButton}
+            hitSlop={8}
+          >
+            <Text style={styles.deleteText}>EXCLUIR</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    padding: 11,
+    marginBottom: 10,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  paidRow: {
+    opacity: 0.72,
+  },
+  dateBlock: {
+    width: 48,
+    height: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    marginRight: 11,
+  },
+  date_paid: {
+    backgroundColor: colors.primarySoft,
+  },
+  date_late: {
+    backgroundColor: colors.accentSoft,
+  },
+  date_today: {
+    backgroundColor: colors.warningSoft,
+  },
+  date_upcoming: {
+    backgroundColor: colors.primarySoft,
+  },
+  month: {
+    color: colors.primary,
+    fontFamily: fonts.semiBold,
+    fontSize: 8,
+    letterSpacing: 0.7,
+  },
+  day: {
+    color: colors.ink,
+    fontFamily: fonts.bold,
+    fontSize: 22,
+    lineHeight: 27,
+  },
+  content: {
+    flex: 1,
+    minWidth: 0,
+  },
+  details: {
+    minHeight: 54,
+    justifyContent: 'center',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  title: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.ink,
+    fontFamily: fonts.semiBold,
+    fontSize: 14,
+    marginRight: 7,
+  },
+  paidText: {
+    textDecorationLine: 'line-through',
+    color: colors.muted,
+  },
+  creditor: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  amount: {
+    fontFamily: fonts.semiBold,
+    fontSize: 13,
+    flexShrink: 0,
+  },
+  openAmount: {
+    color: colors.accent,
+  },
+  paidAmount: {
+    color: colors.primary,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 7,
+  },
+  status: {
+    fontFamily: fonts.semiBold,
+    fontSize: 8,
+    letterSpacing: 0.7,
+  },
+  status_paid: {
+    color: colors.primary,
+  },
+  status_late: {
+    color: colors.accent,
+  },
+  status_today: {
+    color: colors.warningInk,
+  },
+  status_upcoming: {
+    color: colors.muted,
+  },
+  reminder: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 8,
+    letterSpacing: 0.3,
+    marginLeft: 5,
+  },
+  actions: {
+    minHeight: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    marginTop: 7,
+  },
+  actionButton: {
+    minHeight: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  check: {
+    width: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.primary,
+    marginRight: 7,
+  },
+  checked: {
+    backgroundColor: colors.primary,
+  },
+  checkmark: {
+    color: colors.white,
+    fontFamily: fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  actionText: {
+    color: colors.primary,
+    fontFamily: fonts.semiBold,
+    fontSize: 9,
+    letterSpacing: 0.5,
+  },
+  reopenText: {
+    color: colors.muted,
+  },
+  deleteButton: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  deleteText: {
+    color: colors.muted,
+    fontFamily: fonts.medium,
+    fontSize: 8,
+    letterSpacing: 0.7,
+  },
+});
