@@ -10,7 +10,8 @@ export default function TabLayout() {
       <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
       <Tabs.Screen name="paid" options={{ title: 'Quitadas' }} />
       <Tabs.Screen name="create" options={{ title: 'Nova' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Configurações' }} />
+      <Tabs.Screen name="calendar" options={{ title: 'Agenda' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Ajustes' }} />
     </Tabs>
   );
 }

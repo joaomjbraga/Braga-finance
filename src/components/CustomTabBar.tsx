@@ -17,6 +17,7 @@ const BUTTON_SIZE = 58;
 const ICONS: Record<string, { active: keyof typeof Ionicons.glyphMap; inactive: keyof typeof Ionicons.glyphMap }> = {
   index: { active: 'home', inactive: 'home-outline' },
   paid: { active: 'checkmark-circle', inactive: 'checkmark-circle-outline' },
+  calendar: { active: 'calendar', inactive: 'calendar-outline' },
   settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
@@ -32,7 +33,9 @@ export function CustomTabBar({
   const leftRoutes = state.routes.filter(
     (route) => route.name === 'index' || route.name === 'paid',
   );
-  const rightRoutes = state.routes.filter((route) => route.name === 'settings');
+  const rightRoutes = state.routes.filter(
+    (route) => route.name === 'calendar' || route.name === 'settings',
+  );
 
   function renderTab(route: (typeof state.routes)[number]) {
     const routeIndex = state.routes.findIndex((item) => item.key === route.key);
