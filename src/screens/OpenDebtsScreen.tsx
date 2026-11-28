@@ -1,6 +1,5 @@
 import {
   Alert,
-  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -9,6 +8,8 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { debtIllustrations } from '../assets/debtIllustrations';
+import { DebtActionCard } from '../components/DebtActionCard';
 import { DebtCard } from '../components/DebtCard';
 import { DebtListState } from '../components/DebtListState';
 import { DebtSummaryCard } from '../components/DebtSummaryCard';
@@ -50,6 +51,14 @@ export function OpenDebtsScreen() {
     });
   }
 
+  function showPaidDebts() {
+    router.navigate('/(tabs)/paid');
+  }
+
+  function showOpenDebts() {
+    router.navigate('/(tabs)');
+  }
+
   function retryLoading() {
     void refresh().catch(() => {
       Alert.alert(
@@ -75,21 +84,40 @@ export function OpenDebtsScreen() {
 
           <DebtSummaryCard debts={debts} />
 
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Adicionar nova pendência"
-            onPress={() => showForm()}
-            style={styles.addButton}
+          <View style={styles.actionsHeading}>
+            <View>
+              <Text style={styles.sectionKicker}>ATALHOS</Text>
+              <Text style={styles.sectionTitle}>Ações</Text>
+            </View>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.actions}
           >
-            <View style={styles.addIcon}>
-              <Text style={styles.addIconText}>+</Text>
-            </View>
-            <View style={styles.addCopy}>
-              <Text style={styles.addTitle}>Nova pendência</Text>
-              <Text style={styles.addDetail}>Registre um compromisso</Text>
-            </View>
-            <Text style={styles.addArrow}>↗</Text>
-          </Pressable>
+            <DebtActionCard
+              title="Nova"
+              accessibilityLabel="Adicionar nova pendência"
+              source={debtIllustrations.handsWithCoin}
+              backgroundColor={colors.actionPink}
+              onPress={() => showForm()}
+            />
+            <DebtActionCard
+              title="Em aberto"
+              accessibilityLabel="Ver pendências em aberto"
+              source={debtIllustrations.walletCash}
+              backgroundColor={colors.actionPurple}
+              onPress={showOpenDebts}
+            />
+            <DebtActionCard
+              title="Quitadas"
+              accessibilityLabel="Ver pendências quitadas"
+              source={debtIllustrations.currencyExchange}
+              backgroundColor={colors.actionLavender}
+              onPress={showPaidDebts}
+            />
+          </ScrollView>
 
           <View style={styles.listHeading}>
             <View>
@@ -170,49 +198,12 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
     marginTop: 4,
   },
-  addButton: {
-    minHeight: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 13,
+  actionsHeading: {
+    marginBottom: 11,
+  },
+  actions: {
+    paddingRight: 20,
     marginBottom: 25,
-  },
-  addIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primaryLight,
-    marginRight: 11,
-  },
-  addIconText: {
-    color: colors.onPrimary,
-    fontFamily: fonts.regular,
-    fontSize: 24,
-    lineHeight: 27,
-  },
-  addCopy: {
-    flex: 1,
-  },
-  addTitle: {
-    color: colors.onPrimary,
-    fontFamily: fonts.semiBold,
-    fontSize: 12,
-  },
-  addDetail: {
-    color: colors.onPrimaryMuted,
-    fontFamily: fonts.regular,
-    fontSize: 10,
-    marginTop: 3,
-  },
-  addArrow: {
-    color: colors.warning,
-    fontFamily: fonts.medium,
-    fontSize: 20,
-    marginLeft: 8,
   },
   listHeading: {
     flexDirection: 'row',
