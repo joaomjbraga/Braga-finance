@@ -17,6 +17,7 @@ const BUTTON_SIZE = 58;
 const ICONS: Record<string, { active: keyof typeof Ionicons.glyphMap; inactive: keyof typeof Ionicons.glyphMap }> = {
   index: { active: 'home', inactive: 'home-outline' },
   paid: { active: 'checkmark-circle', inactive: 'checkmark-circle-outline' },
+  settings: { active: 'settings', inactive: 'settings-outline' },
 };
 
 export function CustomTabBar({
@@ -28,6 +29,56 @@ export function CustomTabBar({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(0);
+  const leftRoutes = state.routes.filter(
+    (route) => route.name === 'index' || route.name === 'paid',
+  );
+  const rightRoutes = state.routes.filter((route) => route.name === 'settings');
+
+  function renderTab(route: (typeof state.routes)[number]) {
+    const routeIndex = state.routes.findIndex((item) => item.key === route.key);
+    const { options } = descriptors[route.key];
+    const focused = state.index === routeIndex;
+    const color = focused ? colors.accent : colors.onPrimaryMuted;
+    const icon = ICONS[route.name];
+    const label = options.title ?? route.name;
+
+    const onPress = () => {
+      const event = emitter.emit({
+        type: 'tabPress',
+        target: route.key,
+        canPreventDefault: true,
+      });
+      if (!focused && !event.defaultPrevented) {
+        navigateToTab(route.key);
+      }
+    };
+
+    return (
+      <Pressable
+        key={route.key}
+        accessibilityRole="button"
+        accessibilityState={focused ? { selected: true } : {}}
+        accessibilityLabel={label}
+        onPress={onPress}
+        onLongPress={() =>
+          emitter.emit({
+            type: 'tabLongPress',
+            target: route.key,
+          })
+        }
+        style={styles.item}
+      >
+        {icon && (
+          <Ionicons
+            name={focused ? icon.active : icon.inactive}
+            size={26}
+            color={color}
+          />
+        )}
+        <Text style={[styles.label, { color }]}>{label}</Text>
+      </Pressable>
+    );
+  }
 
   return (
     <View
@@ -73,54 +124,13 @@ export function CustomTabBar({
             </Pressable>
 
             <View style={styles.row}>
-              {state.routes.map((route, index) => {
-                if (route.name === 'create') {
-                  return <View key={route.key} style={styles.item} />;
-                }
-
-                const { options } = descriptors[route.key];
-                const focused = state.index === index;
-                const color = focused ? colors.accent : colors.onPrimaryMuted;
-                const icon = ICONS[route.name];
-                const label = options.title ?? route.name;
-
-                const onPress = () => {
-                  const event = emitter.emit({
-                    type: 'tabPress',
-                    target: route.key,
-                    canPreventDefault: true,
-                  });
-                  if (!focused && !event.defaultPrevented) {
-                    navigateToTab(route.key);
-                  }
-                };
-
-                return (
-                  <Pressable
-                    key={route.key}
-                    accessibilityRole="button"
-                    accessibilityState={focused ? { selected: true } : {}}
-                    accessibilityLabel={label}
-                    onPress={onPress}
-                    onLongPress={() =>
-                      emitter.emit({
-                        type: 'tabLongPress',
-                        target: route.key,
-                      })
-                    }
-                    style={styles.item}
-                  >
-                    {icon && (
-                      <Ionicons
-                        name={focused ? icon.active : icon.inactive}
-                        size={26}
-                        color={color}
-                      />
-                    )}
-                    <Text style={[styles.label, { color }]}>{label}</Text>
-                  </Pressable>
-                );
-              })}
+              <View style={styles.leftGroup}>
+                {leftRoutes.map(renderTab)}
+              </View>
+              <View style={styles.centerSpace} />
+              <View style={styles.rightGroup}>
+                {rightRoutes.map(renderTab)}
+              </View>
             </View>
           </>
         ) : null}
@@ -166,6 +176,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingBottom: 4,
+  },
+  leftGroup: {
+    width: '40%',
+    flexDirection: 'row',
+  },
+  centerSpace: {
+    width: '20%',
+  },
+  rightGroup: {
+    width: '40%',
+    flexDirection: 'row',
   },
   item: {
     flex: 1,

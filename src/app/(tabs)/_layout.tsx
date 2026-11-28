@@ -7,9 +7,10 @@ export default function TabLayout() {
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{ headerShown: false }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Em aberto' }} />
-      <Tabs.Screen name="create" options={{ title: 'Nova' }} />
+      <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
       <Tabs.Screen name="paid" options={{ title: 'Quitadas' }} />
+      <Tabs.Screen name="create" options={{ title: 'Nova' }} />
+      <Tabs.Screen name="settings" options={{ title: 'Configurações' }} />
     </Tabs>
   );
 }

@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Alert,
-  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -79,10 +78,6 @@ export function OpenDebtsScreen() {
     router.push('/installments');
   }
 
-  function showOpenDebts() {
-    router.navigate('/(tabs)');
-  }
-
   function retryLoading() {
     void refresh().catch(() => {
       Alert.alert(
@@ -107,22 +102,6 @@ export function OpenDebtsScreen() {
               <Text style={styles.sectionKicker}>ATALHOS</Text>
               <Text style={styles.sectionTitle}>Ações</Text>
             </View>
-            <View style={styles.headingActions}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={showInstallmentPlans}
-                style={styles.plansButton}
-              >
-                <Text style={styles.plansButtonText}>PLANOS</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/data-tools')}
-                style={styles.plansButton}
-              >
-                <Text style={styles.plansButtonText}>DADOS</Text>
-              </Pressable>
-            </View>
           </View>
 
           <ScrollView
@@ -138,11 +117,11 @@ export function OpenDebtsScreen() {
               onPress={() => showForm()}
             />
             <DebtActionCard
-              title="Em aberto"
-              accessibilityLabel="Ver pendências em aberto"
-              source={debtIllustrations.walletCash}
+              title="Planos"
+              accessibilityLabel="Ver planos parcelados"
+              source={debtIllustrations.coinStack}
               backgroundColor={colors.actionPurple}
-              onPress={showOpenDebts}
+              onPress={showInstallmentPlans}
             />
             <DebtActionCard
               title="Quitadas"
@@ -233,21 +212,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 11,
-  },
-  plansButton: {
-    minHeight: 36,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  headingActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  plansButtonText: {
-    color: colors.primaryLight,
-    fontFamily: fonts.semiBold,
-    fontSize: 9,
-    letterSpacing: 0.7,
   },
   actions: {
     paddingRight: 20,

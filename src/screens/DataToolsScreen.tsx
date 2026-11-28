@@ -129,7 +129,7 @@ export function DataToolsScreen() {
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Voltar à agenda"
+            accessibilityLabel="Voltar às configurações"
             onPress={() => router.back()}
             style={styles.backButton}
           >
