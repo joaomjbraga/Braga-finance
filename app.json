@@ -47,6 +47,19 @@
       "expo-font",
       "expo-router",
       "expo-sharing"
-    ]
+    ],
+    "extra": {
+      "expo-navigation-bar": {
+        "style": "light"
+      },
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "313f90c3-8786-4b47-a3a7-2746d2acbee9"
+      }
+    }
   }
 }
