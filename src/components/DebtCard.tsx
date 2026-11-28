@@ -9,11 +9,19 @@ type Props = {
   onOpen: (debt: Debt) => void;
   onTogglePaid: (debt: Debt) => void;
   onDelete: (debt: Debt) => void;
+  onShowInstallments?: (groupId: string) => void;
 };
 
-export function DebtCard({ debt, onOpen, onTogglePaid, onDelete }: Props) {
+export function DebtCard({
+  debt,
+  onOpen,
+  onTogglePaid,
+  onDelete,
+  onShowInstallments,
+}: Props) {
   const timing = getDebtTiming(debt);
   const isPaid = debt.status === 'paid';
+  const installmentGroupId = debt.installmentGroupId;
   const month = new Date(`${debt.dueDate}T12:00:00`)
     .toLocaleDateString('pt-BR', { month: 'short' })
     .replace('.', '')
@@ -41,16 +49,25 @@ export function DebtCard({ debt, onOpen, onTogglePaid, onDelete }: Props) {
               {formatCurrency(debt.amountCents)}
             </Text>
           </View>
-          <Text numberOfLines={1} style={styles.creditor}>
-            {debt.creditor || 'Sem credor informado'}
-          </Text>
+          <View style={styles.creditorRow}>
+            <Text numberOfLines={1} style={styles.creditor}>
+              {debt.creditor || 'Sem credor informado'}
+            </Text>
+            {debt.installmentCount > 1 ? (
+              <Text style={styles.installment}>
+                PARC. {debt.installmentNumber}/{debt.installmentCount}
+              </Text>
+            ) : null}
+          </View>
           <View style={styles.statusRow}>
             <Text style={[styles.status, styles[`status_${timing.tone}`]]}>
               {isPaid && debt.paidAt
                 ? `PAGA EM ${formatDate(debt.paidAt.slice(0, 10))}`
                 : timing.label}
             </Text>
-            {!isPaid ? <Text style={styles.reminder}>· LEMBRETE ÀS 09:00</Text> : null}
+            {!isPaid ? (
+              <Text style={styles.reminder}>· VÉSPERA + DIA · 09:00</Text>
+            ) : null}
           </View>
         </Pressable>
 
@@ -67,15 +84,33 @@ export function DebtCard({ debt, onOpen, onTogglePaid, onDelete }: Props) {
               {isPaid ? 'REABRIR' : 'MARCAR COMO PAGA'}
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Excluir ${debt.title}`}
-            onPress={() => onDelete(debt)}
-            style={styles.deleteButton}
-            hitSlop={8}
-          >
-            <Text style={styles.deleteText}>EXCLUIR</Text>
-          </Pressable>
+          {installmentGroupId && onShowInstallments ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Ver histórico das parcelas de ${debt.title}`}
+              onPress={() => onShowInstallments(installmentGroupId)}
+              style={styles.planButton}
+            >
+              <Text style={styles.planText}>PLANO</Text>
+            </Pressable>
+          ) : null}
+          {installmentGroupId && isPaid ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                installmentGroupId
+                  ? `Cancelar parcela ${debt.installmentNumber} de ${debt.installmentCount}`
+                  : `Excluir ${debt.title}`
+              }
+              onPress={() => onDelete(debt)}
+              style={styles.deleteButton}
+              hitSlop={8}
+            >
+              <Text style={styles.deleteText}>
+                {installmentGroupId ? 'CANCELAR' : 'EXCLUIR'}
+              </Text>
+            </Pressable>
+          )}
         </View>
       </View>
     </View>
@@ -116,6 +151,9 @@ const styles = StyleSheet.create({
   date_upcoming: {
     backgroundColor: colors.primarySoft,
   },
+  date_cancelled: {
+    backgroundColor: colors.line,
+  },
   month: {
     color: colors.onPrimaryMuted,
     fontFamily: fonts.semiBold,
@@ -153,11 +191,23 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
     color: colors.muted,
   },
+  creditorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 3,
+  },
   creditor: {
+    flex: 1,
+    minWidth: 0,
     color: colors.muted,
     fontFamily: fonts.regular,
     fontSize: 11,
-    marginTop: 3,
+  },
+  installment: {
+    color: colors.onPrimaryMuted,
+    fontFamily: fonts.semiBold,
+    fontSize: 8,
+    marginLeft: 6,
   },
   amount: {
     fontFamily: fonts.semiBold,
@@ -190,6 +240,9 @@ const styles = StyleSheet.create({
     color: colors.warningInk,
   },
   status_upcoming: {
+    color: colors.muted,
+  },
+  status_cancelled: {
     color: colors.muted,
   },
   reminder: {
@@ -244,6 +297,17 @@ const styles = StyleSheet.create({
     minHeight: 34,
     justifyContent: 'center',
     paddingHorizontal: 2,
+  },
+  planButton: {
+    minHeight: 34,
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  planText: {
+    color: colors.primaryLight,
+    fontFamily: fonts.semiBold,
+    fontSize: 8,
+    letterSpacing: 0.6,
   },
   deleteText: {
     color: colors.muted,

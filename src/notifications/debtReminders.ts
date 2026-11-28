@@ -6,6 +6,7 @@ import { formatCurrency, localDateString } from '../utils/debtFormatting';
 const CHANNEL_ID = 'debt-reminders';
 const REMINDER_KIND = 'debt-due-date';
 const REMINDER_HOUR = 9;
+const REMINDER_OFFSETS = [1, 0] as const;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -25,7 +26,7 @@ export type DebtReminderResult =
 async function ensureReminderChannel(): Promise<void> {
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Vencimentos',
-    description: 'Lembretes das pendências que vencem hoje',
+    description: 'Lembretes na véspera e no dia do vencimento',
     importance: Notifications.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: colors.primary,
@@ -49,43 +50,122 @@ export async function cancelDebtReminder(debtId: string): Promise<void> {
 export async function syncDebtReminder(
   debt: Debt,
 ): Promise<DebtReminderResult> {
-  await cancelDebtReminder(debt.id);
-  if (debt.status !== 'open') return 'not-needed';
+  return syncDebtReminders([debt]);
+}
 
-  const [year, month, day] = debt.dueDate.split('-').map(Number);
-  const reminderDate = new Date(year, month - 1, day, REMINDER_HOUR, 0, 0, 0);
-  if (!Number.isFinite(reminderDate.getTime()) || debt.dueDate < localDateString()) {
-    return 'not-needed';
+export async function syncDebtReminders(
+  debts: Debt[],
+  options: { requestPermission?: boolean; replaceExisting?: boolean } = {},
+): Promise<DebtReminderResult> {
+  const { requestPermission = true, replaceExisting = true } = options;
+  if (!debts.length) return 'not-needed';
+
+  const debtIds = new Set(debts.map((debt) => debt.id));
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const existing = scheduled.filter((notification) => {
+    const data = notification.content.data;
+    return data?.kind === REMINDER_KIND && debtIds.has(String(data.debtId));
+  });
+
+  if (replaceExisting) {
+    await Promise.all(
+      existing.map((notification) =>
+        Notifications.cancelScheduledNotificationAsync(notification.identifier),
+      ),
+    );
   }
-  if (reminderDate.getTime() <= Date.now()) {
-    return 'time-passed';
+
+  const existingOffsets = new Map<string, Set<number>>();
+  for (const notification of existing) {
+    const data = notification.content.data;
+    const debtId = String(data?.debtId);
+    const offsets = existingOffsets.get(debtId) ?? new Set<number>();
+    offsets.add(Number(data?.reminderOffsetDays ?? 0));
+    existingOffsets.set(debtId, offsets);
+  }
+
+  const now = Date.now();
+  const today = localDateString();
+  let dueTodayTimePassed = false;
+  const reminders: Array<{ debt: Debt; offset: number; date: Date }> = [];
+
+  for (const debt of debts) {
+    if (debt.status !== 'open' || debt.dueDate < today) continue;
+
+    const [year, month, day] = debt.dueDate.split('-').map(Number);
+    const dueDate = new Date(year, month - 1, day, 12, 0, 0, 0);
+    if (
+      !Number.isFinite(dueDate.getTime()) ||
+      localDateString(dueDate) !== debt.dueDate
+    ) {
+      continue;
+    }
+
+    for (const offset of REMINDER_OFFSETS) {
+      if (!replaceExisting && existingOffsets.get(debt.id)?.has(offset)) continue;
+
+      const reminderDate = new Date(
+        year,
+        month - 1,
+        day - offset,
+        REMINDER_HOUR,
+        0,
+        0,
+        0,
+      );
+      if (reminderDate.getTime() <= now) {
+        if (offset === 0 && debt.dueDate === today) {
+          dueTodayTimePassed = true;
+        }
+        continue;
+      }
+
+      reminders.push({ debt, offset, date: reminderDate });
+    }
+  }
+
+  if (!reminders.length) {
+    return dueTodayTimePassed ? 'time-passed' : 'not-needed';
   }
 
   await ensureReminderChannel();
   let permission = await Notifications.getPermissionsAsync();
-  if (permission.status !== 'granted') {
+  if (permission.status !== 'granted' && requestPermission) {
     permission = await Notifications.requestPermissionsAsync();
   }
   if (permission.status !== 'granted') return 'permission-denied';
 
-  const creditor = debt.creditor ? ` para ${debt.creditor}` : '';
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Hoje vence uma pendência',
-      body: `${debt.title}${creditor} · ${formatCurrency(debt.amountCents)}`,
-      sound: 'default',
-      color: colors.primary,
-      data: {
-        kind: REMINDER_KIND,
-        debtId: debt.id,
-      },
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: reminderDate,
-      channelId: CHANNEL_ID,
-    },
-  });
+  await Promise.all(
+    reminders.map(({ debt, offset, date }) => {
+      const creditor = debt.creditor ? ` para ${debt.creditor}` : '';
+      const installment =
+        debt.installmentCount > 1
+          ? `Parcela ${debt.installmentNumber} de ${debt.installmentCount} · `
+          : '';
+
+      return Notifications.scheduleNotificationAsync({
+        content: {
+          title:
+            offset === 1
+              ? 'Amanhã vence uma pendência'
+              : 'Hoje vence uma pendência',
+          body: `${installment}${debt.title}${creditor} · ${formatCurrency(debt.amountCents)}`,
+          sound: 'default',
+          color: colors.primary,
+          data: {
+            kind: REMINDER_KIND,
+            debtId: debt.id,
+            reminderOffsetDays: offset,
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date,
+          channelId: CHANNEL_ID,
+        },
+      });
+    }),
+  );
 
   return 'scheduled';
 }

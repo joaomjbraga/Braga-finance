@@ -37,7 +37,7 @@ export function DebtListState({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'flex-start',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.line,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 15,

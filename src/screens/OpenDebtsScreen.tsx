@@ -1,5 +1,6 @@
 import {
   Alert,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -44,8 +45,19 @@ export function OpenDebtsScreen() {
     });
   }
 
+  function showInstallments(groupId: string) {
+    router.push({
+      pathname: '/installments/[groupId]',
+      params: { groupId },
+    });
+  }
+
   function showPaidDebts() {
     router.navigate('/(tabs)/paid');
+  }
+
+  function showInstallmentPlans() {
+    router.push('/installments');
   }
 
   function showOpenDebts() {
@@ -76,6 +88,13 @@ export function OpenDebtsScreen() {
               <Text style={styles.sectionKicker}>ATALHOS</Text>
               <Text style={styles.sectionTitle}>Ações</Text>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={showInstallmentPlans}
+              style={styles.plansButton}
+            >
+              <Text style={styles.plansButtonText}>PLANOS</Text>
+            </Pressable>
           </View>
 
           <ScrollView
@@ -131,6 +150,7 @@ export function OpenDebtsScreen() {
                   onOpen={showDetails}
                   onTogglePaid={togglePaid}
                   onDelete={confirmDelete}
+                  onShowInstallments={showInstallments}
                 />
               ))}
             </View>
@@ -164,7 +184,21 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   actionsHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 11,
+  },
+  plansButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  plansButtonText: {
+    color: colors.primaryLight,
+    fontFamily: fonts.semiBold,
+    fontSize: 9,
+    letterSpacing: 0.7,
   },
   actions: {
     paddingRight: 20,

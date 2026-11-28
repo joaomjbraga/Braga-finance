@@ -1,5 +1,6 @@
 import {
   Alert,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -34,6 +35,13 @@ export function PaidDebtsScreen() {
     });
   }
 
+  function showInstallments(groupId: string) {
+    router.push({
+      pathname: '/installments/[groupId]',
+      params: { groupId },
+    });
+  }
+
   function retryLoading() {
     void refresh().catch(() => {
       Alert.alert(
@@ -60,6 +68,13 @@ export function PaidDebtsScreen() {
               <Text style={styles.sectionKicker}>REGISTROS CONCLUÍDOS</Text>
               <Text style={styles.sectionTitle}>Histórico de quitação</Text>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/installments')}
+              style={styles.plansButton}
+            >
+              <Text style={styles.plansButtonText}>PLANOS</Text>
+            </Pressable>
           </View>
 
           {loadError ? (
@@ -78,6 +93,7 @@ export function PaidDebtsScreen() {
                   onOpen={showDetails}
                   onTogglePaid={togglePaid}
                   onDelete={confirmDelete}
+                  onShowInstallments={showInstallments}
                 />
               ))}
             </View>
@@ -111,7 +127,21 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   listHeading: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
     marginBottom: 8,
+  },
+  plansButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  plansButtonText: {
+    color: colors.primaryLight,
+    fontFamily: fonts.semiBold,
+    fontSize: 9,
+    letterSpacing: 0.7,
   },
   sectionKicker: {
     color: colors.accent,

@@ -11,6 +11,7 @@ import {
 import {
   cancelDebtReminder,
   syncDebtReminder,
+  syncDebtReminders,
 } from '../notifications/debtReminders';
 import type { DebtReminderResult } from '../notifications/debtReminders';
 import type { Debt, DebtDraft, DebtStatus } from '../types/debt';
@@ -35,6 +36,12 @@ export function useDebtAgenda(mode: DebtStatus) {
           if (isFocused) {
             setDebts(savedDebts);
             setLoadError(false);
+            if (mode === 'open') {
+              void syncDebtReminders(savedDebts, {
+                requestPermission: false,
+                replaceExisting: false,
+              }).catch(showReminderError);
+            }
           }
         })
         .catch(() => {
@@ -47,7 +54,7 @@ export function useDebtAgenda(mode: DebtStatus) {
       return () => {
         isFocused = false;
       };
-    }, []),
+    }, [mode]),
   );
 
   const visibleDebts = useMemo(
@@ -56,39 +63,45 @@ export function useDebtAgenda(mode: DebtStatus) {
   );
 
   async function saveDebt(draft: DebtDraft, editingDebt: Debt | null) {
-    let savedDebt: Debt;
+    let savedDebts: Debt[];
     if (editingDebt) {
       await updateDebt(editingDebt.id, draft);
-      savedDebt = { ...editingDebt, ...draft };
+      savedDebts = [{ ...editingDebt, ...draft }];
     } else {
-      const id = await createDebt(draft);
-      savedDebt = {
-        ...draft,
-        id,
-        status: 'open',
-        paidAt: null,
-      };
+      savedDebts = await createDebt(draft);
     }
 
     await refresh();
     try {
-      handleReminderResult(await syncDebtReminder(savedDebt));
+      handleReminderResult(await syncDebtReminders(savedDebts));
     } catch {
       showReminderError();
     }
   }
 
   function togglePaid(debt: Debt) {
-    const nextStatus = debt.status === 'paid' ? 'open' : 'paid';
-    const message =
-      nextStatus === 'paid'
+    const nextStatus =
+      debt.status === 'cancelled'
+        ? 'open'
+        : debt.status === 'paid'
+          ? 'open'
+          : 'paid';
+    const message = debt.status === 'cancelled'
+      ? `Reativar “${debt.title}” na sua agenda?`
+      : nextStatus === 'paid'
         ? `Marcar “${debt.title}” como paga?`
         : `Reabrir “${debt.title}” na sua agenda?`;
+    const actionLabel =
+      debt.status === 'cancelled'
+        ? 'Reativar'
+        : nextStatus === 'paid'
+          ? 'Marcar como paga'
+          : 'Reabrir';
 
     Alert.alert('Atualizar pendência', message, [
       { text: 'Agora não', style: 'cancel' },
       {
-        text: nextStatus === 'paid' ? 'Marcar como paga' : 'Reabrir',
+        text: actionLabel,
         onPress: () => {
           void setDebtStatus(debt.id, nextStatus)
             .then(async () => {
@@ -97,6 +110,7 @@ export function useDebtAgenda(mode: DebtStatus) {
                 ...debt,
                 status: nextStatus,
                 paidAt: nextStatus === 'paid' ? new Date().toISOString() : null,
+                cancelledAt: null,
               };
               try {
                 handleReminderResult(await syncDebtReminder(updatedDebt));
@@ -110,7 +124,46 @@ export function useDebtAgenda(mode: DebtStatus) {
     ]);
   }
 
+  function cancelInstallment(debt: Debt) {
+    if (!debt.installmentGroupId || debt.status !== 'open') return;
+
+    Alert.alert(
+      'Cancelar parcela',
+      `A parcela ${debt.installmentNumber} de ${debt.installmentCount} ficará no histórico como cancelada.`,
+      [
+        { text: 'Manter', style: 'cancel' },
+        {
+          text: 'Cancelar parcela',
+          style: 'destructive',
+          onPress: () => {
+            void setDebtStatus(debt.id, 'cancelled')
+              .then(async () => {
+                await refresh();
+                try {
+                  await syncDebtReminder({
+                    ...debt,
+                    status: 'cancelled',
+                    cancelledAt: new Date().toISOString(),
+                  });
+                } catch {
+                  showReminderError();
+                }
+              })
+              .catch(showStorageError);
+          },
+        },
+      ],
+    );
+  }
+
   function confirmDelete(debt: Debt) {
+    if (debt.installmentGroupId) {
+      if (debt.status === 'open') {
+        cancelInstallment(debt);
+      }
+      return;
+    }
+
     Alert.alert('Excluir pendência', `“${debt.title}” será removida da agenda.`, [
       { text: 'Manter', style: 'cancel' },
       {
@@ -136,6 +189,7 @@ export function useDebtAgenda(mode: DebtStatus) {
     refresh,
     saveDebt,
     togglePaid,
+    cancelInstallment,
     confirmDelete,
   };
 }
@@ -144,7 +198,7 @@ function handleReminderResult(result: DebtReminderResult) {
   if (result === 'permission-denied') {
     Alert.alert(
       'Ative os lembretes',
-      'A pendência foi salva, mas o Android não autorizou notificações. Você pode ativá-las nas configurações do app.',
+      'Os registros foram salvos, mas o Android não autorizou notificações. Você pode ativá-las nas configurações do app.',
       [
         { text: 'Agora não', style: 'cancel' },
         {
@@ -158,7 +212,7 @@ function handleReminderResult(result: DebtReminderResult) {
   } else if (result === 'time-passed') {
     Alert.alert(
       'Lembrete não agendado',
-      'A pendência foi salva, mas o horário das 09:00 de hoje já passou.',
+      'O registro foi salvo, mas o horário das 09:00 de hoje já passou.',
     );
   }
 }
@@ -166,7 +220,7 @@ function handleReminderResult(result: DebtReminderResult) {
 function showReminderError() {
   Alert.alert(
     'Lembrete não agendado',
-    'A pendência foi salva, mas o lembrete não pôde ser programado.',
+    'Os registros foram salvos, mas os lembretes não puderam ser programados.',
   );
 }
 

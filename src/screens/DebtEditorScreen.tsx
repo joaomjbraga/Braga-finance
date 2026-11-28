@@ -6,6 +6,7 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -14,7 +15,11 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import type { Debt, DebtDraft } from '../types/debt';
+import {
+  MAX_INSTALLMENT_COUNT,
+  type Debt,
+  type DebtDraft,
+} from '../types/debt';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
 import {
@@ -37,6 +42,8 @@ type FormValues = {
   amount: string;
   dueDate: string;
   notes: string;
+  isInstallment: boolean;
+  installmentCount: string;
 };
 
 const emptyForm = (): FormValues => ({
@@ -45,6 +52,8 @@ const emptyForm = (): FormValues => ({
   amount: '',
   dueDate: formatDate(localDateString()),
   notes: '',
+  isInstallment: false,
+  installmentCount: '2',
 });
 
 export function DebtEditorScreen({
@@ -67,6 +76,8 @@ export function DebtEditorScreen({
             amount: (debt.amountCents / 100).toFixed(2).replace('.', ','),
             dueDate: formatDate(debt.dueDate),
             notes: debt.notes,
+            isInstallment: debt.installmentCount > 1,
+            installmentCount: String(debt.installmentCount),
           }
         : emptyForm(),
     );
@@ -94,6 +105,21 @@ export function DebtEditorScreen({
       return;
     }
 
+    const installmentCount = form.isInstallment
+      ? Number(form.installmentCount)
+      : debt?.installmentCount ?? 1;
+    if (
+      !debt &&
+      form.isInstallment &&
+      (!/^\d+$/.test(form.installmentCount) ||
+        !Number.isInteger(installmentCount) ||
+        installmentCount < 2 ||
+        installmentCount > MAX_INSTALLMENT_COUNT)
+    ) {
+      setError(`Informe de 2 a ${MAX_INSTALLMENT_COUNT} parcelas.`);
+      return;
+    }
+
     setSaving(true);
     setError('');
     try {
@@ -103,6 +129,7 @@ export function DebtEditorScreen({
         amountCents,
         dueDate,
         notes: form.notes,
+        installmentCount,
       });
       onBack();
     } catch {
@@ -159,10 +186,46 @@ export function DebtEditorScreen({
           placeholder="Pessoa, empresa ou banco"
           autoCapitalize="words"
         />
+        {!debt ? (
+          <View style={styles.installmentOption}>
+            <View style={styles.installmentCopy}>
+              <Text style={styles.installmentTitle}>Parcelar esta pendência</Text>
+              <Text style={styles.installmentDescription}>
+                Valor por parcela, com vencimentos mensais.
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Parcelar esta pendência"
+              value={form.isInstallment}
+              onValueChange={(value) => update('isInstallment', value)}
+              trackColor={{ false: colors.line, true: colors.primaryLight }}
+              thumbColor={form.isInstallment ? colors.accent : colors.muted}
+            />
+          </View>
+        ) : debt.installmentCount > 1 ? (
+          <View style={styles.installmentInfo}>
+            <Text style={styles.installmentInfoTitle}>
+              PARCELA {debt.installmentNumber} DE {debt.installmentCount}
+            </Text>
+            <Text style={styles.installmentDescription}>
+              As alterações serão aplicadas somente a esta parcela.
+            </Text>
+          </View>
+        ) : null}
+        {!debt && form.isInstallment ? (
+          <Field
+            label={`Quantidade de parcelas (2 a ${MAX_INSTALLMENT_COUNT})`}
+            value={form.installmentCount}
+            onChangeText={(value) => update('installmentCount', value)}
+            placeholder="Ex.: 12"
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+        ) : null}
         <View style={styles.row}>
           <View style={styles.amountField}>
             <Field
-              label="Valor"
+              label={form.isInstallment ? 'Valor por parcela' : 'Valor'}
               value={form.amount}
               onChangeText={(value) => update('amount', value)}
               placeholder="0,00"
@@ -171,7 +234,11 @@ export function DebtEditorScreen({
           </View>
           <View style={styles.dateField}>
             <Field
-              label="Vencimento"
+              label={
+                !debt && form.isInstallment
+                  ? '1º vencimento'
+                  : 'Vencimento'
+              }
               value={form.dueDate}
               onChangeText={(value) => update('dueDate', value)}
               placeholder="DD/MM/AAAA"
@@ -188,7 +255,7 @@ export function DebtEditorScreen({
           multiline
         />
         <Text style={styles.reminderNote}>
-          LEMBRETE · NO DIA DO VENCIMENTO, ÀS 09:00
+          LEMBRETES · NA VÉSPERA E NO DIA, ÀS 09:00
         </Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <Pressable
@@ -241,7 +308,11 @@ type FieldProps = {
   placeholder: string;
   multiline?: boolean;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
-  keyboardType?: 'default' | 'decimal-pad' | 'numbers-and-punctuation';
+  keyboardType?:
+    | 'default'
+    | 'decimal-pad'
+    | 'number-pad'
+    | 'numbers-and-punctuation';
   maxLength?: number;
 };
 
@@ -342,6 +413,45 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 20,
+  },
+  installmentOption: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    paddingHorizontal: 13,
+    marginBottom: 15,
+  },
+  installmentCopy: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  installmentTitle: {
+    color: colors.ink,
+    fontFamily: fonts.medium,
+    fontSize: 12,
+  },
+  installmentDescription: {
+    color: colors.muted,
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    marginTop: 4,
+  },
+  installmentInfo: {
+    borderLeftWidth: 2,
+    borderLeftColor: colors.accent,
+    paddingLeft: 10,
+    marginBottom: 15,
+  },
+  installmentInfoTitle: {
+    color: colors.accent,
+    fontFamily: fonts.semiBold,
+    fontSize: 10,
+    letterSpacing: 0.6,
   },
   form: {
     paddingHorizontal: 22,

@@ -63,6 +63,14 @@ export default function DebtDetailsRoute() {
       }
       onTogglePaid={() => togglePaid(debt)}
       onDelete={() => confirmDelete(debt)}
+      onShowInstallments={() => {
+        if (debt.installmentGroupId) {
+          router.push({
+            pathname: '/installments/[groupId]',
+            params: { groupId: debt.installmentGroupId },
+          });
+        }
+      }}
     />
   );
 }

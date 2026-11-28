@@ -22,6 +22,7 @@ type Props = {
   onEdit: () => void;
   onTogglePaid: () => void;
   onDelete: () => void;
+  onShowInstallments: () => void;
 };
 
 export function DebtDetailsScreen({
@@ -30,9 +31,11 @@ export function DebtDetailsScreen({
   onEdit,
   onTogglePaid,
   onDelete,
+  onShowInstallments,
 }: Props) {
   const timing = getDebtTiming(debt);
   const isPaid = debt.status === 'paid';
+  const isCancelled = debt.status === 'cancelled';
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
@@ -55,7 +58,13 @@ export function DebtDetailsScreen({
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.amountCard}>
-            <Text style={styles.kicker}>{isPaid ? 'VALOR QUITADO' : 'VALOR EM ABERTO'}</Text>
+            <Text style={styles.kicker}>
+              {isCancelled
+                ? 'VALOR CANCELADO'
+                : isPaid
+                  ? 'VALOR QUITADO'
+                  : 'VALOR EM ABERTO'}
+            </Text>
             <Text adjustsFontSizeToFit numberOfLines={1} style={styles.amount}>
               {formatCurrency(debt.amountCents)}
             </Text>
@@ -74,10 +83,22 @@ export function DebtDetailsScreen({
 
           <View style={styles.infoCard}>
             <InfoRow label="Vencimento" value={formatDate(debt.dueDate)} />
+            {debt.installmentCount > 1 && debt.installmentGroupId ? (
+              <InfoRow
+                label="Parcela"
+                value={`${debt.installmentNumber} de ${debt.installmentCount}`}
+              />
+            ) : null}
             {isPaid && debt.paidAt ? (
               <InfoRow
                 label="Quitada em"
                 value={formatDate(debt.paidAt.slice(0, 10))}
+              />
+            ) : null}
+            {isCancelled && debt.cancelledAt ? (
+              <InfoRow
+                label="Cancelada em"
+                value={formatDate(debt.cancelledAt.slice(0, 10))}
               />
             ) : null}
             <View style={styles.infoDivider} />
@@ -86,6 +107,19 @@ export function DebtDetailsScreen({
               {debt.notes.trim() || 'Nenhuma anotação adicionada.'}
             </Text>
           </View>
+
+          {debt.installmentCount > 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onShowInstallments}
+              style={styles.installmentsButton}
+            >
+              <Text style={styles.installmentsButtonText}>
+                VER HISTÓRICO DE PARCELAS
+              </Text>
+              <Text style={styles.installmentsArrow}>↗</Text>
+            </Pressable>
+          ) : null}
 
           <Pressable
             accessibilityRole="button"
@@ -101,16 +135,22 @@ export function DebtDetailsScreen({
             style={styles.secondaryButton}
           >
             <Text style={styles.secondaryButtonText}>
-              {isPaid ? 'REABRIR NA AGENDA' : 'MARCAR COMO PAGA'}
+              {isCancelled
+                ? 'REATIVAR PARCELA'
+                : isPaid
+                  ? 'REABRIR NA AGENDA'
+                  : 'MARCAR COMO PAGA'}
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onDelete}
-            style={styles.deleteButton}
-          >
-            <Text style={styles.deleteText}>EXCLUIR PENDÊNCIA</Text>
-          </Pressable>
+          {!debt.installmentGroupId ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onDelete}
+              style={styles.deleteButton}
+            >
+              <Text style={styles.deleteText}>EXCLUIR PENDÊNCIA</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
       </View>
     </SafeAreaView>
@@ -236,6 +276,12 @@ const styles = StyleSheet.create({
   status_upcoming: {
     color: colors.onPrimary,
   },
+  status_cancelled: {
+    color: colors.onPrimary,
+  },
+  dot_cancelled: {
+    backgroundColor: colors.muted,
+  },
   title: {
     color: colors.ink,
     fontFamily: fonts.bold,
@@ -309,6 +355,28 @@ const styles = StyleSheet.create({
     color: colors.warning,
     fontFamily: fonts.medium,
     fontSize: 20,
+  },
+  installmentsButton: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
+    borderRadius: 14,
+    paddingHorizontal: 15,
+    marginBottom: 10,
+  },
+  installmentsButtonText: {
+    color: colors.primaryLight,
+    fontFamily: fonts.semiBold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+  },
+  installmentsArrow: {
+    color: colors.accent,
+    fontFamily: fonts.medium,
+    fontSize: 18,
   },
   secondaryButton: {
     minHeight: 50,

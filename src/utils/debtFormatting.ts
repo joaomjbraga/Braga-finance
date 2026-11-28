@@ -21,6 +21,21 @@ export function localDateString(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+export function addMonthsToDate(date: string, months: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  const firstOfTargetMonth = new Date(year, month - 1 + months, 1);
+  const targetYear = firstOfTargetMonth.getFullYear();
+  const targetMonth = firstOfTargetMonth.getMonth();
+  const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const targetDay = Math.min(day, lastDay);
+
+  return [
+    targetYear,
+    String(targetMonth + 1).padStart(2, '0'),
+    String(targetDay).padStart(2, '0'),
+  ].join('-');
+}
+
 export function parseDateInput(value: string): string | null {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
   if (!match) return null;
@@ -81,6 +96,9 @@ export function parseAmountInput(value: string): number | null {
 }
 
 export function getDebtTiming(debt: Debt, today = localDateString()) {
+  if (debt.status === 'cancelled') {
+    return { label: 'CANCELADA', tone: 'cancelled' as const };
+  }
   if (debt.status === 'paid') return { label: 'QUITADA', tone: 'paid' as const };
   if (debt.dueDate < today) return { label: 'EM ATRASO', tone: 'late' as const };
   if (debt.dueDate === today) return { label: 'VENCE HOJE', tone: 'today' as const };
