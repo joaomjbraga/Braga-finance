@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 import { DebtRouteState } from '../../components/DebtRouteState';
 import { useDebtAgenda } from '../../hooks/useDebtAgenda';
@@ -44,11 +44,26 @@ export default function DebtFormRoute() {
     );
   }
 
+  const isNewDebt = !id;
+
   return (
-    <DebtEditorScreen
-      debt={debt ?? null}
-      onBack={goBack}
-      onSave={(draft) => saveDebt(draft, debt ?? null)}
-    />
+    <>
+      {isNewDebt ? (
+        <Stack.Screen
+          options={{
+            presentation: 'transparentModal',
+            animation: 'slide_from_bottom',
+            contentStyle: { backgroundColor: 'transparent' },
+            gestureEnabled: true,
+          }}
+        />
+      ) : null}
+      <DebtEditorScreen
+        debt={debt ?? null}
+        isSheet={isNewDebt}
+        onBack={goBack}
+        onSave={(draft) => saveDebt(draft, debt ?? null)}
+      />
+    </>
   );
 }

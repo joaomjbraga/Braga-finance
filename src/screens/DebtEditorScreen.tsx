@@ -10,7 +10,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from 'react-native-safe-area-context';
 import type { Debt, DebtDraft } from '../types/debt';
 import { colors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
@@ -23,6 +26,7 @@ import {
 
 type Props = {
   debt: Debt | null;
+  isSheet?: boolean;
   onBack: () => void;
   onSave: (draft: DebtDraft) => Promise<void>;
 };
@@ -43,7 +47,13 @@ const emptyForm = (): FormValues => ({
   notes: '',
 });
 
-export function DebtEditorScreen({ debt, onBack, onSave }: Props) {
+export function DebtEditorScreen({
+  debt,
+  isSheet = false,
+  onBack,
+  onSave,
+}: Props) {
+  const insets = useSafeAreaInsets();
   const [form, setForm] = useState<FormValues>(emptyForm);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -102,98 +112,124 @@ export function DebtEditorScreen({ debt, onBack, onSave }: Props) {
     }
   }
 
+  const content = (
+    <KeyboardAvoidingView
+      behavior={
+        isSheet && Platform.OS === 'android'
+          ? 'height'
+          : Platform.OS === 'ios'
+            ? 'padding'
+            : undefined
+      }
+      style={isSheet ? styles.sheetContent : styles.screen}
+    >
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          onPress={onBack}
+          style={styles.backButton}
+        >
+          <Text style={styles.backArrow}>‹</Text>
+        </Pressable>
+        <View style={styles.heading}>
+          <Text style={styles.kicker}>SUA AGENDA FINANCEIRA</Text>
+          <Text style={[styles.title, isSheet && styles.sheetTitle]}>
+            {debt ? 'Editar pendência' : 'Registrar nova pendência'}
+          </Text>
+        </View>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.form}
+      >
+        <Field
+          label="O que é essa pendência?"
+          value={form.title}
+          onChangeText={(value) => update('title', value)}
+          placeholder="Ex.: Parcela do curso"
+          autoCapitalize="sentences"
+        />
+        <Field
+          label="Para quem?"
+          value={form.creditor}
+          onChangeText={(value) => update('creditor', value)}
+          placeholder="Pessoa, empresa ou banco"
+          autoCapitalize="words"
+        />
+        <View style={styles.row}>
+          <View style={styles.amountField}>
+            <Field
+              label="Valor"
+              value={form.amount}
+              onChangeText={(value) => update('amount', value)}
+              placeholder="0,00"
+              keyboardType="decimal-pad"
+            />
+          </View>
+          <View style={styles.dateField}>
+            <Field
+              label="Vencimento"
+              value={form.dueDate}
+              onChangeText={(value) => update('dueDate', value)}
+              placeholder="DD/MM/AAAA"
+              keyboardType="numbers-and-punctuation"
+              maxLength={10}
+            />
+          </View>
+        </View>
+        <Field
+          label="Anotações"
+          value={form.notes}
+          onChangeText={(value) => update('notes', value)}
+          placeholder="Detalhes que você queira lembrar"
+          multiline
+        />
+        <Text style={styles.reminderNote}>
+          LEMBRETE · NO DIA DO VENCIMENTO, ÀS 09:00
+        </Text>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Pressable
+          accessibilityRole="button"
+          disabled={saving}
+          onPress={() => void submit()}
+          style={[styles.saveButton, saving && styles.disabled]}
+        >
+          <Text style={styles.saveText}>
+            {saving
+              ? 'SALVANDO…'
+              : debt
+                ? 'SALVAR ALTERAÇÕES'
+                : 'GUARDAR NA AGENDA'}
+          </Text>
+          <Text style={styles.saveArrow}>↗</Text>
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+
+  if (isSheet) {
+    return (
+      <View style={styles.sheetOverlay}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fechar formulário"
+          onPress={onBack}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[styles.sheetPanel, { paddingBottom: insets.bottom }]}>
+          {content}
+        </View>
+      </View>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <StatusBar barStyle="light-content" />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.screen}
-      >
-        <View style={styles.header}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            onPress={onBack}
-            style={styles.backButton}
-          >
-            <Text style={styles.backArrow}>‹</Text>
-          </Pressable>
-          <View style={styles.heading}>
-            <Text style={styles.kicker}>SUA AGENDA FINANCEIRA</Text>
-            <Text style={styles.title}>
-              {debt ? 'Editar pendência' : 'Nova pendência'}
-            </Text>
-          </View>
-        </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.form}
-        >
-          <Field
-            label="O que é essa pendência?"
-            value={form.title}
-            onChangeText={(value) => update('title', value)}
-            placeholder="Ex.: Parcela do curso"
-            autoCapitalize="sentences"
-          />
-          <Field
-            label="Para quem?"
-            value={form.creditor}
-            onChangeText={(value) => update('creditor', value)}
-            placeholder="Pessoa, empresa ou banco"
-            autoCapitalize="words"
-          />
-          <View style={styles.row}>
-            <View style={styles.amountField}>
-              <Field
-                label="Valor"
-                value={form.amount}
-                onChangeText={(value) => update('amount', value)}
-                placeholder="0,00"
-                keyboardType="decimal-pad"
-              />
-            </View>
-            <View style={styles.dateField}>
-              <Field
-                label="Vencimento"
-                value={form.dueDate}
-                onChangeText={(value) => update('dueDate', value)}
-                placeholder="DD/MM/AAAA"
-                keyboardType="numbers-and-punctuation"
-                maxLength={10}
-              />
-            </View>
-          </View>
-          <Field
-            label="Anotações"
-            value={form.notes}
-            onChangeText={(value) => update('notes', value)}
-            placeholder="Detalhes que você queira lembrar"
-            multiline
-          />
-          <Text style={styles.reminderNote}>
-            LEMBRETE · NO DIA DO VENCIMENTO, ÀS 09:00
-          </Text>
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable
-            accessibilityRole="button"
-            disabled={saving}
-            onPress={() => void submit()}
-            style={[styles.saveButton, saving && styles.disabled]}
-          >
-            <Text style={styles.saveText}>
-              {saving
-                ? 'SALVANDO…'
-                : debt
-                  ? 'SALVAR ALTERAÇÕES'
-                  : 'GUARDAR NA AGENDA'}
-            </Text>
-            <Text style={styles.saveArrow}>↗</Text>
-          </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      {content}
     </SafeAreaView>
   );
 }
@@ -250,6 +286,22 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     overflow: 'hidden',
   },
+  sheetOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.62)',
+  },
+  sheetPanel: {
+    height: '90%',
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  sheetContent: {
+    flex: 1,
+    backgroundColor: colors.surface,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -287,6 +339,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bold,
     fontSize: 22,
     marginTop: 3,
+  },
+  sheetTitle: {
+    fontSize: 20,
   },
   form: {
     paddingHorizontal: 22,
