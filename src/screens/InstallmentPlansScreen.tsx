@@ -159,11 +159,13 @@ function getPlanSummaries(debts: Debt[]): PlanSummary[] {
         sorted.length,
         ...sorted.map((installment) => installment.installmentCount),
       );
+      const representative =
+        sorted.find((item) => item.status === 'open') ?? sorted[0];
 
       return {
         groupId,
-        title: sorted[0].title,
-        creditor: sorted[0].creditor,
+        title: representative.title,
+        creditor: representative.creditor,
         totalCount,
         unrecordedCount: totalCount - sorted.length,
         paidCount: sorted.filter((item) => item.status === 'paid').length,

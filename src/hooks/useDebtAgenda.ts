@@ -2,14 +2,17 @@ import { useCallback, useMemo, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import {
+  clearCompletedHistory as removeCompletedHistory,
   createDebt,
   deleteDebt,
   listDebts,
   setDebtStatus,
   updateDebt,
+  updateInstallmentPlan,
 } from '../database/debtRepository';
 import {
   cancelDebtReminder,
+  cancelDebtReminders,
   syncDebtReminder,
   syncDebtReminders,
 } from '../notifications/debtReminders';
@@ -62,9 +65,17 @@ export function useDebtAgenda(mode: DebtStatus) {
     [debts, mode],
   );
 
-  async function saveDebt(draft: DebtDraft, editingDebt: Debt | null) {
+  async function saveDebt(
+    draft: DebtDraft,
+    editingDebt: Debt | null,
+    installmentPlan?: Debt[],
+  ) {
     let savedDebts: Debt[];
-    if (editingDebt) {
+    if (installmentPlan?.length) {
+      const groupId = installmentPlan[0].installmentGroupId;
+      if (!groupId) throw new Error('Installment plan group is missing.');
+      savedDebts = await updateInstallmentPlan(groupId, draft);
+    } else if (editingDebt) {
       await updateDebt(editingDebt.id, draft);
       savedDebts = [{ ...editingDebt, ...draft }];
     } else {
@@ -77,6 +88,21 @@ export function useDebtAgenda(mode: DebtStatus) {
     } catch {
       showReminderError();
     }
+  }
+
+  async function clearCompletedDebtHistory(): Promise<{
+    removedCount: number;
+    reminderCleanupFailed: boolean;
+  }> {
+    const removedIds = await removeCompletedHistory();
+    await refresh();
+    let reminderCleanupFailed = false;
+    try {
+      await cancelDebtReminders(removedIds);
+    } catch {
+      reminderCleanupFailed = true;
+    }
+    return { removedCount: removedIds.length, reminderCleanupFailed };
   }
 
   function togglePaid(debt: Debt) {
@@ -188,6 +214,7 @@ export function useDebtAgenda(mode: DebtStatus) {
     loadError,
     refresh,
     saveDebt,
+    clearCompletedDebtHistory,
     togglePaid,
     cancelInstallment,
     confirmDelete,

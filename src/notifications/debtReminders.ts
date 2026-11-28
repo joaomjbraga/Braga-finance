@@ -34,10 +34,20 @@ async function ensureReminderChannel(): Promise<void> {
 }
 
 export async function cancelDebtReminder(debtId: string): Promise<void> {
+  await cancelDebtReminders([debtId]);
+}
+
+export async function cancelDebtReminders(debtIds: string[]): Promise<void> {
+  if (!debtIds.length) return;
+
+  const debtIdSet = new Set(debtIds);
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const reminders = scheduled.filter((notification) => {
     const data = notification.content.data;
-    return data?.kind === REMINDER_KIND && data?.debtId === debtId;
+    return (
+      data?.kind === REMINDER_KIND &&
+      debtIdSet.has(String(data.debtId))
+    );
   });
 
   await Promise.all(

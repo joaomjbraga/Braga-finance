@@ -6,17 +6,36 @@ import { DebtEditorScreen } from '../../screens/DebtEditorScreen';
 
 export default function DebtFormRoute() {
   const router = useRouter();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, groupId } = useLocalSearchParams<{
+    id?: string;
+    groupId?: string;
+  }>();
   const { debts, loading, loadError, refresh, saveDebt } = useDebtAgenda('open');
-  const debt = id ? debts.find((item) => item.id === id) : null;
+  const installmentPlan = groupId
+    ? debts
+        .filter((item) => item.installmentGroupId === groupId)
+        .sort(
+          (first, second) =>
+            first.installmentNumber - second.installmentNumber,
+        )
+    : undefined;
+  const debt = groupId
+    ? installmentPlan?.find((item) => item.status === 'open') ?? null
+    : id
+      ? debts.find((item) => item.id === id) ?? null
+      : null;
 
   function goBack() {
     if (router.canGoBack()) router.back();
     else router.replace('/(tabs)');
   }
 
-  if (id && loading) {
-    return <DebtRouteState message="Carregando pendência…" />;
+  if ((id || groupId) && loading) {
+    return (
+      <DebtRouteState
+        message={groupId ? 'Carregando plano de parcelas…' : 'Carregando pendência…'}
+      />
+    );
   }
 
   if (id && (loadError || !debt)) {
@@ -44,7 +63,36 @@ export default function DebtFormRoute() {
     );
   }
 
-  const isNewDebt = !id;
+  if (groupId && (loadError || !debt || !installmentPlan?.length)) {
+    return (
+      <DebtRouteState
+        title={
+          loadError
+            ? 'Não foi possível abrir o plano.'
+            : 'Não há parcelas em aberto para editar.'
+        }
+        message={
+          loadError
+            ? 'Tente carregar os dados novamente.'
+            : 'As parcelas pagas e canceladas foram preservadas.'
+        }
+        actionLabel={loadError ? 'TENTAR DE NOVO ↗' : 'VOLTAR'}
+        onAction={
+          loadError
+            ? () =>
+                void refresh().catch(() =>
+                  Alert.alert(
+                    'Não foi possível atualizar',
+                    'Tente novamente em instantes.',
+                  ),
+                )
+            : goBack
+        }
+      />
+    );
+  }
+
+  const isNewDebt = !id && !groupId;
 
   return (
     <>
@@ -60,9 +108,12 @@ export default function DebtFormRoute() {
       ) : null}
       <DebtEditorScreen
         debt={debt ?? null}
+        installmentPlan={groupId ? installmentPlan : undefined}
         isSheet={isNewDebt}
         onBack={goBack}
-        onSave={(draft) => saveDebt(draft, debt ?? null)}
+        onSave={(draft, editingDebt, plan) =>
+          saveDebt(draft, editingDebt, plan)
+        }
       />
     </>
   );

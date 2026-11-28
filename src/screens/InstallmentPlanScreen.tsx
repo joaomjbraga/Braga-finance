@@ -22,6 +22,7 @@ type Props = {
   onOpen: (debt: Debt) => void;
   onTogglePaid: (debt: Debt) => void;
   onCancel: (debt: Debt) => void;
+  onEditPlan: () => void;
 };
 
 export function InstallmentPlanScreen({
@@ -30,11 +31,14 @@ export function InstallmentPlanScreen({
   onOpen,
   onTogglePaid,
   onCancel,
+  onEditPlan,
 }: Props) {
   const sortedInstallments = [...installments].sort(
     (first, second) => first.installmentNumber - second.installmentNumber,
   );
-  const firstInstallment = sortedInstallments[0];
+  const firstInstallment =
+    sortedInstallments.find((installment) => installment.status === 'open') ??
+    sortedInstallments[0];
   const totalCount = Math.max(
     sortedInstallments.length,
     ...sortedInstallments.map((installment) => installment.installmentCount),
@@ -149,6 +153,19 @@ export function InstallmentPlanScreen({
               </Text>
             ) : null}
           </View>
+
+          {openCount ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onEditPlan}
+              style={styles.editPlanButton}
+            >
+              <Text style={styles.editPlanButtonText}>
+                EDITAR PARCELAS EM ABERTO
+              </Text>
+              <Text style={styles.editPlanArrow}>↗</Text>
+            </Pressable>
+          ) : null}
 
           <View style={styles.listHeading}>
             <View>
@@ -465,6 +482,28 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 9,
     marginTop: 10,
+  },
+  editPlanButton: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: colors.primaryLight,
+    borderRadius: 13,
+    paddingHorizontal: 15,
+    marginBottom: 22,
+  },
+  editPlanButtonText: {
+    color: colors.primaryLight,
+    fontFamily: fonts.semiBold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+  },
+  editPlanArrow: {
+    color: colors.accent,
+    fontFamily: fonts.medium,
+    fontSize: 18,
   },
   listHeading: {
     flexDirection: 'row',

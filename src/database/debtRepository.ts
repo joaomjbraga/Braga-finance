@@ -195,6 +195,118 @@ export async function updateDebt(id: string, draft: DebtDraft): Promise<void> {
   );
 }
 
+export async function updateInstallmentPlan(
+  groupId: string,
+  draft: DebtDraft,
+): Promise<Debt[]> {
+  const database = await getDatabase();
+  let updatedInstallments: Debt[] = [];
+
+  await database.withTransactionAsync(async () => {
+    const rows = await database.getAllAsync<DebtRow>(
+      `SELECT id, installment_group_id, installment_number, installment_count,
+              title, creditor, amount_cents, due_date, notes, status, paid_at,
+              cancelled_at
+       FROM debts
+       WHERE installment_group_id = ?
+       ORDER BY installment_number`,
+      groupId,
+    );
+    if (!rows.length) throw new Error('Installment plan was not found.');
+
+    const planCount = Math.max(
+      ...rows.map((row) => row.installment_count),
+    );
+    if (draft.installmentCount !== planCount) {
+      throw new Error('Changing the installment count is not supported here.');
+    }
+
+    const openRows = rows.filter(
+      (row) => row.status === 'open' && !row.cancelled_at,
+    );
+    if (!openRows.length) {
+      throw new Error('This installment plan has no open installments.');
+    }
+    const firstOpenNumber = Math.min(
+      ...openRows.map((row) => row.installment_number),
+    );
+    const now = new Date().toISOString();
+
+    for (const row of openRows) {
+      const dueDate = addMonthsToDate(
+        draft.dueDate,
+        row.installment_number - firstOpenNumber,
+      );
+      await database.runAsync(
+        `UPDATE debts
+         SET title = ?, creditor = ?, amount_cents = ?, due_date = ?, notes = ?,
+             updated_at = ?
+         WHERE id = ? AND installment_group_id = ?
+           AND status = 'open' AND cancelled_at IS NULL`,
+        draft.title.trim(),
+        draft.creditor.trim(),
+        draft.amountCents,
+        dueDate,
+        draft.notes.trim(),
+        now,
+        row.id,
+        groupId,
+      );
+    }
+
+    const savedRows = await database.getAllAsync<DebtRow>(
+      `SELECT id, installment_group_id, installment_number, installment_count,
+              title, creditor, amount_cents, due_date, notes, status, paid_at,
+              cancelled_at
+       FROM debts
+       WHERE installment_group_id = ?
+       ORDER BY installment_number`,
+      groupId,
+    );
+    updatedInstallments = savedRows
+      .map(mapDebt)
+      .filter((installment) => installment.status === 'open');
+  });
+
+  return updatedInstallments;
+}
+
+export async function clearCompletedHistory(): Promise<string[]> {
+  const database = await getDatabase();
+  let removedIds: string[] = [];
+  const completedRecordCondition = `
+    (installment_group_id IS NULL AND status = 'paid' AND cancelled_at IS NULL)
+    OR (
+      installment_group_id IN (
+        SELECT installment_group_id
+        FROM debts
+        WHERE installment_group_id IS NOT NULL
+        GROUP BY installment_group_id
+        HAVING COUNT(*) = MAX(installment_count)
+          AND COUNT(*) = SUM(
+            CASE WHEN status = 'paid' AND cancelled_at IS NULL THEN 1 ELSE 0 END
+          )
+      )
+      AND status = 'paid'
+      AND cancelled_at IS NULL
+    )
+  `;
+
+  await database.withTransactionAsync(async () => {
+    const rows = await database.getAllAsync<{ id: string }>(
+      `SELECT id FROM debts WHERE ${completedRecordCondition}`,
+    );
+    removedIds = rows.map((row) => row.id);
+    if (!removedIds.length) return;
+
+    await database.runAsync(
+      `DELETE FROM debts WHERE ${completedRecordCondition}`,
+    );
+  });
+
+  return removedIds;
+}
+
 function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }

@@ -24,6 +24,7 @@ export function PaidDebtsScreen() {
     loading,
     loadError,
     refresh,
+    clearCompletedDebtHistory,
     togglePaid,
     confirmDelete,
   } = useDebtAgenda('paid');
@@ -40,6 +41,43 @@ export function PaidDebtsScreen() {
       pathname: '/installments/[groupId]',
       params: { groupId },
     });
+  }
+
+  function confirmClearHistory() {
+    Alert.alert(
+      'Limpar histórico concluído?',
+      'Serão removidas as pendências avulsas quitadas e os planos totalmente quitados. Planos em andamento e parcelas canceladas serão preservados. Esta ação não pode ser desfeita.',
+      [
+        { text: 'Manter histórico', style: 'cancel' },
+        {
+          text: 'Limpar histórico',
+          style: 'destructive',
+          onPress: () => {
+            void clearCompletedDebtHistory()
+              .then(({ removedCount, reminderCleanupFailed }) => {
+                Alert.alert(
+                  reminderCleanupFailed
+                    ? 'Histórico limpo com aviso'
+                    : removedCount
+                      ? 'Histórico limpo'
+                      : 'Nada para limpar',
+                  reminderCleanupFailed
+                    ? `${removedCount} registro${removedCount === 1 ? '' : 's'} removido${removedCount === 1 ? '' : 's'}, mas alguns lembretes antigos podem continuar agendados.`
+                    : removedCount
+                      ? `${removedCount} registro${removedCount === 1 ? '' : 's'} removido${removedCount === 1 ? '' : 's'}.`
+                      : 'Não há dívidas avulsas ou planos totalmente quitados. O histórico de planos ativos foi preservado.',
+                );
+              })
+              .catch(() =>
+                Alert.alert(
+                  'Não foi possível limpar',
+                  'O histórico não foi removido. Tente novamente.',
+                ),
+              );
+          },
+        },
+      ],
+    );
   }
 
   function retryLoading() {
@@ -68,13 +106,25 @@ export function PaidDebtsScreen() {
               <Text style={styles.sectionKicker}>REGISTROS CONCLUÍDOS</Text>
               <Text style={styles.sectionTitle}>Histórico de quitação</Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push('/installments')}
-              style={styles.plansButton}
-            >
-              <Text style={styles.plansButtonText}>PLANOS</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/installments')}
+                style={styles.plansButton}
+              >
+                <Text style={styles.plansButtonText}>PLANOS</Text>
+              </Pressable>
+              {visibleDebts.length ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Limpar histórico de quitadas"
+                  onPress={confirmClearHistory}
+                  style={styles.clearButton}
+                >
+                  <Text style={styles.clearButtonText}>LIMPAR</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
 
           {loadError ? (
@@ -137,8 +187,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   plansButtonText: {
     color: colors.primaryLight,
+    fontFamily: fonts.semiBold,
+    fontSize: 9,
+    letterSpacing: 0.7,
+  },
+  clearButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  clearButtonText: {
+    color: colors.danger,
     fontFamily: fonts.semiBold,
     fontSize: 9,
     letterSpacing: 0.7,

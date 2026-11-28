@@ -31,9 +31,14 @@ import {
 
 type Props = {
   debt: Debt | null;
+  installmentPlan?: Debt[];
   isSheet?: boolean;
   onBack: () => void;
-  onSave: (draft: DebtDraft) => Promise<void>;
+  onSave: (
+    draft: DebtDraft,
+    editingDebt: Debt | null,
+    installmentPlan?: Debt[],
+  ) => Promise<void>;
 };
 
 type FormValues = {
@@ -58,10 +63,19 @@ const emptyForm = (): FormValues => ({
 
 export function DebtEditorScreen({
   debt,
+  installmentPlan,
   isSheet = false,
   onBack,
   onSave,
 }: Props) {
+  const openPlanInstallments = installmentPlan
+    ?.filter((installment) => installment.status === 'open')
+    .sort(
+      (first, second) => first.installmentNumber - second.installmentNumber,
+    );
+  const planAnchor = openPlanInstallments?.[0];
+  const formDebt = planAnchor ?? debt;
+  const openInstallmentCount = openPlanInstallments?.length ?? 0;
   const insets = useSafeAreaInsets();
   const [form, setForm] = useState<FormValues>(emptyForm);
   const [error, setError] = useState('');
@@ -69,20 +83,20 @@ export function DebtEditorScreen({
 
   useEffect(() => {
     setForm(
-      debt
+      formDebt
         ? {
-            title: debt.title,
-            creditor: debt.creditor,
-            amount: (debt.amountCents / 100).toFixed(2).replace('.', ','),
-            dueDate: formatDate(debt.dueDate),
-            notes: debt.notes,
-            isInstallment: debt.installmentCount > 1,
-            installmentCount: String(debt.installmentCount),
+            title: formDebt.title,
+            creditor: formDebt.creditor,
+            amount: (formDebt.amountCents / 100).toFixed(2).replace('.', ','),
+            dueDate: formatDate(formDebt.dueDate),
+            notes: formDebt.notes,
+            isInstallment: formDebt.installmentCount > 1,
+            installmentCount: String(formDebt.installmentCount),
           }
         : emptyForm(),
     );
     setError('');
-  }, [debt]);
+  }, [formDebt]);
 
   function update<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -123,14 +137,18 @@ export function DebtEditorScreen({
     setSaving(true);
     setError('');
     try {
-      await onSave({
-        title: form.title,
-        creditor: form.creditor,
-        amountCents,
-        dueDate,
-        notes: form.notes,
-        installmentCount,
-      });
+      await onSave(
+        {
+          title: form.title,
+          creditor: form.creditor,
+          amountCents,
+          dueDate,
+          notes: form.notes,
+          installmentCount,
+        },
+        debt,
+        installmentPlan,
+      );
       onBack();
     } catch {
       setError('Não foi possível salvar. Tente novamente.');
@@ -162,7 +180,11 @@ export function DebtEditorScreen({
         <View style={styles.heading}>
           <Text style={styles.kicker}>SUA AGENDA FINANCEIRA</Text>
           <Text style={[styles.title, isSheet && styles.sheetTitle]}>
-            {debt ? 'Editar pendência' : 'Registrar nova pendência'}
+            {installmentPlan
+              ? 'Editar plano de parcelas'
+              : debt
+                ? 'Editar pendência'
+                : 'Registrar nova pendência'}
           </Text>
         </View>
       </View>
@@ -202,7 +224,15 @@ export function DebtEditorScreen({
               thumbColor={form.isInstallment ? colors.accent : colors.muted}
             />
           </View>
-        ) : debt.installmentCount > 1 ? (
+        ) : installmentPlan ? (
+          <View style={styles.installmentInfo}>
+            <Text style={styles.installmentInfoTitle}>EDITANDO O PLANO</Text>
+            <Text style={styles.installmentDescription}>
+              As alterações serão aplicadas às {openInstallmentCount} parcelas
+              em aberto. Pagas e canceladas serão preservadas.
+            </Text>
+          </View>
+        ) : debt && debt.installmentCount > 1 ? (
           <View style={styles.installmentInfo}>
             <Text style={styles.installmentInfoTitle}>
               PARCELA {debt.installmentNumber} DE {debt.installmentCount}
@@ -235,9 +265,11 @@ export function DebtEditorScreen({
           <View style={styles.dateField}>
             <Field
               label={
-                !debt && form.isInstallment
-                  ? '1º vencimento'
-                  : 'Vencimento'
+                installmentPlan
+                  ? 'Próximo vencimento'
+                  : !debt && form.isInstallment
+                    ? '1º vencimento'
+                    : 'Vencimento'
               }
               value={form.dueDate}
               onChangeText={(value) => update('dueDate', value)}
@@ -267,9 +299,11 @@ export function DebtEditorScreen({
           <Text style={styles.saveText}>
             {saving
               ? 'SALVANDO…'
-              : debt
-                ? 'SALVAR ALTERAÇÕES'
-                : 'GUARDAR NA AGENDA'}
+              : installmentPlan
+                ? 'ATUALIZAR PARCELAS EM ABERTO'
+                : debt
+                  ? 'SALVAR ALTERAÇÕES'
+                  : 'GUARDAR NA AGENDA'}
           </Text>
           <Text style={styles.saveArrow}>↗</Text>
         </Pressable>

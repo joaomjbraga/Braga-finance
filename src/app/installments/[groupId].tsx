@@ -69,6 +69,12 @@ export default function InstallmentPlanRoute() {
       }
       onTogglePaid={togglePaid}
       onCancel={cancelInstallment}
+      onEditPlan={() =>
+        router.push({
+          pathname: '/debt/form',
+          params: { groupId },
+        })
+      }
     />
   );
 }
