@@ -11,7 +11,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DebtCard } from '../components/DebtCard';
 import { DebtListState } from '../components/DebtListState';
 import { DebtRouteState } from '../components/DebtRouteState';
-import { PaidDebtSummaryCard } from '../components/PaidDebtSummaryCard';
 import { useDebtAgenda } from '../hooks/useDebtAgenda';
 import type { Debt } from '../types/debt';
 import { colors } from '../theme/colors';
@@ -56,16 +55,6 @@ export function PaidDebtsScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.heading}>
-            <Text style={styles.kicker}>SEU HISTÓRICO</Text>
-            <Text style={styles.title}>Quitadas</Text>
-            <Text style={styles.subtitle}>
-              Compromissos que você já encerrou.
-            </Text>
-          </View>
-
-          <PaidDebtSummaryCard debts={visibleDebts} />
-
           <View style={styles.listHeading}>
             <View>
               <Text style={styles.sectionKicker}>REGISTROS CONCLUÍDOS</Text>
@@ -118,29 +107,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 22,
+    paddingTop: 18,
     paddingBottom: 24,
-  },
-  heading: {
-    marginBottom: 1,
-  },
-  kicker: {
-    color: colors.accent,
-    fontFamily: fonts.semiBold,
-    fontSize: 9,
-    letterSpacing: 0.9,
-  },
-  title: {
-    color: colors.ink,
-    fontFamily: fonts.bold,
-    fontSize: 25,
-    marginTop: 3,
-  },
-  subtitle: {
-    color: colors.muted,
-    fontFamily: fonts.regular,
-    fontSize: 12,
-    marginTop: 5,
   },
   listHeading: {
     marginBottom: 8,

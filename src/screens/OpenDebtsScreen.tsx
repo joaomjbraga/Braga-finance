@@ -30,13 +30,6 @@ export function OpenDebtsScreen() {
     confirmDelete,
   } = useDebtAgenda('open');
 
-  const today = new Date();
-  const dateLabel = today.toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-
   function showForm(debt?: Debt) {
     router.push({
       pathname: '/debt/form',
@@ -76,12 +69,6 @@ export function OpenDebtsScreen() {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.greeting}>
-            <Text style={styles.kicker}>SUA AGENDA FINANCEIRA</Text>
-            <Text style={styles.title}>Em aberto</Text>
-            <Text style={styles.date}>{dateLabel}</Text>
-          </View>
-
           <DebtSummaryCard debts={debts} />
 
           <View style={styles.actionsHeading}>
@@ -175,28 +162,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 24,
-  },
-  greeting: {
-    marginBottom: 2,
-  },
-  kicker: {
-    color: colors.accent,
-    fontFamily: fonts.semiBold,
-    fontSize: 9,
-    letterSpacing: 0.9,
-  },
-  title: {
-    color: colors.ink,
-    fontFamily: fonts.bold,
-    fontSize: 25,
-    marginTop: 3,
-  },
-  date: {
-    color: colors.muted,
-    fontFamily: fonts.medium,
-    fontSize: 10,
-    textTransform: 'capitalize',
-    marginTop: 4,
   },
   actionsHeading: {
     marginBottom: 11,
